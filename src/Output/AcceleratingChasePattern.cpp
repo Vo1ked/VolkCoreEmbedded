@@ -1,4 +1,3 @@
-#pragma once
 #include <Arduino.h>
 
 class AcceleratingChasePattern {
@@ -40,16 +39,20 @@ private:
         switch (_currentState)
         {
         case 0:
-            showAll();
+           { showAll();
             _currentDelay = _startInterval;
             _currentState = 1;
             break;
+           }
         case 1:
+        {
             hideAll();
             _currentDelay = _startInterval;
             _currentState = 2;
             break;
+        }
         case 2:
+        {
             if (_currentDelay <= 0)
             {
                 _currentState = 3;
@@ -70,9 +73,13 @@ private:
                 _currentDelay -= _interval / divider;
             }
             break;
+        }
         case 3:
+            {
             _currentDelay = _startInterval;
             _currentState = 0;
+            break;
+            }
         default:
             break;
         }

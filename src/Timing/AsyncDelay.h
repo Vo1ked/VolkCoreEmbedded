@@ -24,10 +24,11 @@ private:
     };
 
     static const byte MAX_SUBSCRIPTIONS_COUNT = 200;
-    static const char DEFAULT_NAME = 'Subscription #';
+    static constexpr const char* DEFAULT_NAME = "Subscription";
 
-    Subscription subscriptions[MAX_SUBSCRIPTIONS_COUNT];
-    byte subscriptionsCount;
+    bool _enableLogs;
+    Subscription _subscriptions[MAX_SUBSCRIPTIONS_COUNT];
+    byte _subscriptionsCount;
 
     bool Subscribe(unsigned long delayMilliseconds, Callback callback, bool isRepeat,const char* name = nullptr);
     void RemoveAt(byte index);
