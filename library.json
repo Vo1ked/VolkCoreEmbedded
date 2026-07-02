@@ -1,5 +1,5 @@
 {
-  "name": "VolkCore",
+  "name": "VolkCoreEmbedded",
   "version": "0.1.2",
   "frameworks": ["arduino"],
   "platforms": "*",
