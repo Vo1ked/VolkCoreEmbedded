@@ -8,8 +8,8 @@
         {
             "name": "PlatformIO",
             "includePath": [
-                "E:/Embedded/VolkCore/include",
-                "E:/Embedded/VolkCore/src",
+                "E:/Embedded/VolkCoreEmbedded/include",
+                "E:/Embedded/VolkCoreEmbedded/src",
                 "C:/Users/Volke/.platformio/packages/framework-arduinoespressif32/tools/sdk/esp32s3/include/newlib/platform_include",
                 "C:/Users/Volke/.platformio/packages/framework-arduinoespressif32/tools/sdk/esp32s3/include/freertos/include",
                 "C:/Users/Volke/.platformio/packages/framework-arduinoespressif32/tools/sdk/esp32s3/include/freertos/include/esp_additions/freertos",
@@ -209,6 +209,7 @@
                 "C:/Users/Volke/.platformio/packages/framework-arduinoespressif32/tools/sdk/esp32s3/qio_opi/include",
                 "C:/Users/Volke/.platformio/packages/framework-arduinoespressif32/cores/esp32",
                 "C:/Users/Volke/.platformio/packages/framework-arduinoespressif32/variants/esp32s3",
+                "E:/Embedded/VolkCoreEmbedded/lib/VolkCore",
                 "C:/Users/Volke/.platformio/packages/framework-arduinoespressif32/libraries/ArduinoOTA/src",
                 "C:/Users/Volke/.platformio/packages/framework-arduinoespressif32/libraries/AsyncUDP/src",
                 "C:/Users/Volke/.platformio/packages/framework-arduinoespressif32/libraries/BLE/src",
@@ -247,8 +248,8 @@
             "browse": {
                 "limitSymbolsToIncludedHeaders": true,
                 "path": [
-                    "E:/Embedded/VolkCore/include",
-                    "E:/Embedded/VolkCore/src",
+                    "E:/Embedded/VolkCoreEmbedded/include",
+                    "E:/Embedded/VolkCoreEmbedded/src",
                     "C:/Users/Volke/.platformio/packages/framework-arduinoespressif32/tools/sdk/esp32s3/include/newlib/platform_include",
                     "C:/Users/Volke/.platformio/packages/framework-arduinoespressif32/tools/sdk/esp32s3/include/freertos/include",
                     "C:/Users/Volke/.platformio/packages/framework-arduinoespressif32/tools/sdk/esp32s3/include/freertos/include/esp_additions/freertos",
@@ -448,6 +449,7 @@
                     "C:/Users/Volke/.platformio/packages/framework-arduinoespressif32/tools/sdk/esp32s3/qio_opi/include",
                     "C:/Users/Volke/.platformio/packages/framework-arduinoespressif32/cores/esp32",
                     "C:/Users/Volke/.platformio/packages/framework-arduinoespressif32/variants/esp32s3",
+                    "E:/Embedded/VolkCoreEmbedded/lib/VolkCore",
                     "C:/Users/Volke/.platformio/packages/framework-arduinoespressif32/libraries/ArduinoOTA/src",
                     "C:/Users/Volke/.platformio/packages/framework-arduinoespressif32/libraries/AsyncUDP/src",
                     "C:/Users/Volke/.platformio/packages/framework-arduinoespressif32/libraries/BLE/src",
