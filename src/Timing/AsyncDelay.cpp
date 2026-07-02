@@ -98,7 +98,7 @@ void AsyncDelay::RemoveAt(byte index)
     if (index >= subscriptionsCount)
     {
         char message[64];  
-        snprintf(message,sizeof(message),"Out of range ! try get %d but total count is %d", index, subscriptionsCount));
+        snprintf(message,sizeof(message),"Out of range ! try get %d but total count is %d", index, subscriptionsCount);
         SendLogs(message);
         return;
     }
