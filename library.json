@@ -2,8 +2,5 @@
   "name": "VolkCoreEmbedded",
   "version": "0.1.2",
   "frameworks": ["arduino"],
-  "platforms": "*",
-    "build": {
-    "includeDir": "src"
-  }
+  "platforms": "*"
 }
