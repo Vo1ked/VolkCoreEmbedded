@@ -1,4 +1,3 @@
-#pragma once
 #include <Arduino.h>
 
 class AsyncDelay
@@ -24,7 +23,7 @@ private:
     };
 
     static const byte MAX_SUBSCRIPTIONS_COUNT = 200;
-    static constexpr const char* DEFAULT_NAME = "Subscription";
+    static constexpr const char* DEFAULT_NAME = "Subscription #";
 
     bool _enableLogs;
     Subscription _subscriptions[MAX_SUBSCRIPTIONS_COUNT];
