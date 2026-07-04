@@ -1,4 +1,4 @@
-#include "DefaultBlink.h"
+#include <Output/DefaultBlink.h>
 
 DefaultBlink* DefaultBlink::_instance = nullptr;
 

@@ -1,7 +1,7 @@
 #pragma once
 
 #include <Arduino.h>
-#include "../Timing/AsyncDelay.h"
+#include <Timing/AsyncDelay.h>
 
 class DefaultBlink
 {
