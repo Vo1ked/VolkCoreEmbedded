@@ -20,7 +20,7 @@ ButtonDebounced::ButtonDebounced(
 
     pinMode(_pin, _pinModeValue);
 
-    _isPressed = digitalRead(_pin) == LOW;
+    _isPressed = digitalRead(_pin) == HIGH;
     _lastRawPressed = _isPressed;
     _isDebounceWaiting = false;
 
@@ -29,7 +29,7 @@ ButtonDebounced::ButtonDebounced(
 
 void ButtonDebounced::Tick()
 {
-    bool currentRawPressed = digitalRead(_pin) == LOW;
+    bool currentRawPressed = digitalRead(_pin) == HIGH;
 
     if (currentRawPressed == _lastRawPressed)
     {
@@ -65,7 +65,7 @@ void ButtonDebounced::CheckDebouncedState()
 {
     _isDebounceWaiting = false;
 
-    bool currentPressed = digitalRead(_pin) == LOW;
+    bool currentPressed = digitalRead(_pin) == HIGH;
 
     if (currentPressed == _isPressed)
     {

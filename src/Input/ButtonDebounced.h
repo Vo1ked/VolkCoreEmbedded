@@ -36,7 +36,7 @@ private:
     Callback _onPressed;
     Callback _onReleased;
 
-    bool _isPressed = false;
+    volatile bool _isPressed = false;
     bool _lastRawPressed = false;
     bool _isDebounceWaiting = false;
 };
