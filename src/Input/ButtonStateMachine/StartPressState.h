@@ -1,16 +1,18 @@
 #pragma once
 
-#include <Input/ButtonState.h>
+#include <Input/ButtonStateMachine/ButtonState.h>
 
-class StartPressState final : public ButtonState
+class StartPressState : public ButtonState
 {
 public:
     explicit StartPressState(ButtonStateMachine& buttonStateMachine);
 
     void Enter() override;
+    void Exit() override;
     void Tick(unsigned long currentMilliseconds) override;
-    void OnReleased() override;
-
+    char* StartPressState::GetName() const override
+    {
+        return "StartPressState";
+    }
 private:
-    unsigned long _enteredMilliseconds = 0;
 };

@@ -1,5 +1,5 @@
 #include <Arduino.h>
-#include <Input/ButtonStateMachine.h>
+#include <Input/ButtonStateMachine/ButtonStateMachine.h>
 
 namespace
 {

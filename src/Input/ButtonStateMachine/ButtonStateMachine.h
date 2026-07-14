@@ -1,10 +1,8 @@
 #pragma once
 
 #include <Arduino.h>
+#include <memory>
 #include <Input/ButtonStateMachine/ButtonState.h>
-#include <Input/ButtonStateMachine/HoldState.h>
-#include <Input/ButtonStateMachine/ReleaseState.h>
-#include <Input/ButtonStateMachine/StartPressState.h>
 
 #ifndef IRAM_ATTR
 #define IRAM_ATTR
@@ -13,35 +11,46 @@
 class ButtonStateMachine
 {
 public:
-    using Callback = void (*)();
+    using Callback = void (*)(ButtonStateMachine& button);
 
     ButtonStateMachine(
         byte pin,
-        Callback onStartPress,
-        Callback onHold,
-        Callback onRelease,
+        Callback onStateChanged,
         byte pinModeValue = INPUT_PULLUP,
-        byte pressedPinLevel = LOW,
-        unsigned long debounceMilliseconds = 30,
-        unsigned long holdMilliseconds = 500);
+        byte pressedPinLevel = HIGH
+        #if !defined(ESP32)
+        ,byte interruptSlot
+        #endif
+    );
 
     ~ButtonStateMachine();
 
-    void Begin();
+    void Begin(std::unique_ptr<ButtonState> startState);
     void End();
     void Tick();
-    bool IsPressed() const;
+    void SetState(std::unique_ptr<ButtonState> nextState);
+    bool IsPressed() {return _isPressed;}
+    ButtonState* GetCurrentState() {return _currentState.get();}
 
 private:
-    friend class StartPressState;
-    friend class HoldState;
-    friend class ReleaseState;
 
 #if defined(ESP32)
     static void IRAM_ATTR OnPinVoltageChangedInterrupt(void* context);
 #else
     static void IRAM_ATTR OnPinVoltageChangedInterrupt();
-    static ButtonStateMachine* _interruptInstance;
+    static constexpr byte InterruptSlotCount = 4;
+
+    static ButtonStateMachine*
+        _interruptInstances[InterruptSlotCount];
+
+    static void OnInterruptSlot0();
+    static void OnInterruptSlot1();
+    static void OnInterruptSlot2();
+    static void OnInterruptSlot3();
+
+    static void DispatchInterrupt(byte interruptSlot);
+
+    byte _interruptSlot;
 #endif
 
     void IRAM_ATTR CaptureVoltageChangeFromInterrupt();
@@ -50,39 +59,24 @@ private:
 
     void ProcessPendingInterrupt();
     bool IsPressedPinLevel(int pinLevel) const;
-
-    void TransitionTo(ButtonState& nextState);
-    void TransitionToStartPressState();
-    void TransitionToHoldState();
-    void TransitionToReleaseState();
-
-    void InvokeStartPressCallback();
-    void InvokeHoldCallback();
-    void InvokeReleaseCallback();
-
     unsigned long GetHoldMilliseconds() const;
+    void ApplyPendingState();
 
 private:
     byte _pin;
     byte _pinModeValue;
     byte _pressedPinLevel;
 
-    unsigned long _debounceMicroseconds;
-    unsigned long _holdMilliseconds;
-
-    Callback _onStartPress;
-    Callback _onHold;
-    Callback _onRelease;
+    Callback _onStateChanged;
 
     volatile bool _hasPendingInterrupt = false;
     volatile int _interruptedPinLevel = LOW;
     volatile unsigned long _lastInterruptMicroseconds = 0;
 
-    bool _isBegun = false;
+    bool _isStarted = false;
     bool _isPressed = false;
 
-    StartPressState _startPressState;
-    HoldState _holdState;
-    ReleaseState _releaseState;
-    ButtonState* _currentState = nullptr;
+    ButtonLocalData _data;
+    std::unique_ptr<ButtonState> _currentState;
+    std::unique_ptr<ButtonState> _pendingState;
 };

@@ -1,5 +1,5 @@
-#include <Input/ButtonStateMachine.h>
-#include <Input/ReleaseState.h>
+#include <Input/ButtonStateMachine/ButtonStateMachine.h>
+#include <Input/ButtonStateMachine/ReleaseState.h>
 
 ReleaseState::ReleaseState(ButtonStateMachine& buttonStateMachine)
     : ButtonState(buttonStateMachine)
@@ -8,10 +8,4 @@ ReleaseState::ReleaseState(ButtonStateMachine& buttonStateMachine)
 
 void ReleaseState::Enter()
 {
-    _buttonStateMachine.InvokeReleaseCallback();
-}
-
-void ReleaseState::OnPressed()
-{
-    _buttonStateMachine.TransitionToStartPressState();
 }

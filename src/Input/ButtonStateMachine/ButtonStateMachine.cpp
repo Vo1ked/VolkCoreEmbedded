@@ -1,30 +1,23 @@
-#include <Input/ButtonStateMachine.h>
-
-#if !defined(ESP32)
-ButtonStateMachine* ButtonStateMachine::_interruptInstance = nullptr;
-#endif
+#include <Input/ButtonStateMachine/ButtonStateMachine.h>
+#include <Input/ButtonStateMachine/ButtonLocalData.h>
 
 ButtonStateMachine::ButtonStateMachine(
     byte pin,
-    Callback onStartPress,
-    Callback onHold,
-    Callback onRelease,
+    Callback onStateChanged,
     byte pinModeValue,
-    byte pressedPinLevel,
-    unsigned long debounceMilliseconds,
-    unsigned long holdMilliseconds)
+    byte pressedPinLevel
+    #if !defined(ESP32)
+    ,byte interruptSlot
+    #endif
+)
     : _pin(pin),
       _pinModeValue(pinModeValue),
-      _pressedPinLevel(pressedPinLevel),
-      _debounceMicroseconds(debounceMilliseconds * 1000UL),
-      _holdMilliseconds(holdMilliseconds),
-      _onStartPress(onStartPress),
-      _onHold(onHold),
-      _onRelease(onRelease),
-      _startPressState(*this),
-      _holdState(*this),
-      _releaseState(*this)
+      _pressedPinLevel(pressedPinLevel)
+        #if !defined(ESP32)
+        ,_interruptSlot(interruptSlot)
+        #endif
 {
+    _data = ButtonLocalData();
 }
 
 ButtonStateMachine::~ButtonStateMachine()
@@ -32,9 +25,51 @@ ButtonStateMachine::~ButtonStateMachine()
     End();
 }
 
-void ButtonStateMachine::Begin()
+#if !defined(ESP32)
+ButtonStateMachine*
+ButtonStateMachine::_interruptInstances[InterruptSlotCount] =
 {
-    if (_isBegun)
+    nullptr,
+    nullptr,
+    nullptr,
+    nullptr
+};
+
+void ButtonStateMachine::DispatchInterrupt(byte interruptSlot)
+{
+    ButtonStateMachine* buttonStateMachine =
+        _interruptInstances[interruptSlot];
+
+    if (buttonStateMachine != nullptr)
+    {
+        buttonStateMachine->CaptureVoltageChangeFromInterrupt();
+    }
+}
+
+void ButtonStateMachine::OnInterruptSlot0()
+{
+    DispatchInterrupt(0);
+}
+
+void ButtonStateMachine::OnInterruptSlot1()
+{
+    DispatchInterrupt(1);
+}
+
+void ButtonStateMachine::OnInterruptSlot2()
+{
+    DispatchInterrupt(2);
+}
+
+void ButtonStateMachine::OnInterruptSlot3()
+{
+    DispatchInterrupt(3);
+}
+#endif
+
+void ButtonStateMachine::Begin(std::unique_ptr<ButtonState> startState)
+{
+    if (_isStarted)
     {
         return;
     }
@@ -43,8 +78,7 @@ void ButtonStateMachine::Begin()
 
     _isPressed = IsPressedPinLevel(digitalRead(_pin));
     _hasPendingInterrupt = false;
-    _currentState = &_releaseState;
-    _isBegun = true;
+    _isStarted = true;
 
 #if defined(ESP32)
     attachInterruptArg(
@@ -53,43 +87,42 @@ void ButtonStateMachine::Begin()
         this,
         CHANGE);
 #else
-    _interruptInstance = this;
     attachInterrupt(
         digitalPinToInterrupt(_pin),
         OnPinVoltageChangedInterrupt,
         CHANGE);
 #endif
-
-    if (_isPressed)
-    {
-        TransitionToStartPressState();
-    }
+    SetState(std::move(startState));
+    ApplyPendingState();
 }
 
 void ButtonStateMachine::End()
 {
-    if (!_isBegun)
+    if (!_isStarted)
     {
         return;
     }
 
-    detachInterrupt(digitalPinToInterrupt(_pin));
-
-#if !defined(ESP32)
-    if (_interruptInstance == this)
+    
+    #if !defined(ESP32)
+    detachInterrupt(_interruptSlot);
+    
+    if (_interruptInstances[_interruptSlot] == this)
     {
-        _interruptInstance = nullptr;
+        _interruptInstances[_interruptSlot] = nullptr;
     }
-#endif
-
+    #endif
+    
+    detachInterrupt(digitalPinToInterrupt(_pin));
     _currentState = nullptr;
     _hasPendingInterrupt = false;
-    _isBegun = false;
+    _isStarted = false;
+    _pendingState = nullptr;
 }
 
 void ButtonStateMachine::Tick()
 {
-    if (!_isBegun)
+    if (!_isStarted)
     {
         return;
     }
@@ -100,11 +133,39 @@ void ButtonStateMachine::Tick()
     {
         _currentState->Tick(millis());
     }
+    ApplyPendingState();
 }
 
-bool ButtonStateMachine::IsPressed() const
+void ButtonStateMachine::SetState(std::unique_ptr<ButtonState> nextState ){
+    _pendingState = std::move(nextState);
+}
+
+void ButtonStateMachine::ApplyPendingState()
 {
-    return _isPressed;
+    if (_pendingState == nullptr)
+    {
+        return;
+    }
+
+    if (_currentState != nullptr)
+    {
+        _currentState.get()->Exit();
+
+        if (!_currentState.get()->CanBeDisposed())
+        {
+            return;
+        }
+    }
+
+    _currentState = std::move(_pendingState);
+    _currentState.get()->SetLocalData(_data);
+    _currentState->Enter();
+
+    if (_onStateChanged != nullptr)
+    {
+        _onStateChanged(*this);
+    }
+    
 }
 
 #if defined(ESP32)
@@ -120,9 +181,30 @@ void IRAM_ATTR ButtonStateMachine::OnPinVoltageChangedInterrupt(void* context)
 #else
 void IRAM_ATTR ButtonStateMachine::OnPinVoltageChangedInterrupt()
 {
-    if (_interruptInstance != nullptr)
+    if (_interruptSlot >= InterruptSlotCount)
     {
-        _interruptInstance->CaptureVoltageChangeFromInterrupt();
+        return;
+    }
+
+    _interruptInstances[_interruptSlot] = this;
+
+    switch (_interruptSlot)
+    {
+        case 0:
+            attachInterrupt(0, OnInterruptSlot0, CHANGE);
+            break;
+
+        case 1:
+            attachInterrupt(1, OnInterruptSlot1, CHANGE);
+            break;
+
+        case 2:
+            attachInterrupt(2, OnInterruptSlot2, CHANGE);
+            break;
+
+        case 3:
+            attachInterrupt(3, OnInterruptSlot3, CHANGE);
+            break;
     }
 }
 #endif
@@ -131,7 +213,7 @@ void IRAM_ATTR ButtonStateMachine::CaptureVoltageChangeFromInterrupt()
 {
     const int pinLevel = digitalRead(_pin);
 
-    if (pinLevel == HIGH)
+    if (pinLevel == _pressedPinLevel)
     {
         CaptureRisingVoltageInterrupt();
     }
@@ -167,13 +249,6 @@ void ButtonStateMachine::ProcessPendingInterrupt()
     const int interruptedPinLevel = _interruptedPinLevel;
     interrupts();
 
-    const unsigned long elapsedMicroseconds = micros() - interruptMicroseconds;
-
-    if (elapsedMicroseconds < _debounceMicroseconds)
-    {
-        return;
-    }
-
     const int stablePinLevel = digitalRead(_pin);
 
     if (stablePinLevel != interruptedPinLevel)
@@ -203,78 +278,9 @@ void ButtonStateMachine::ProcessPendingInterrupt()
     {
         return;
     }
-
-    if (_isPressed)
-    {
-        _currentState->OnPressed();
-    }
-    else
-    {
-        _currentState->OnReleased();
-    }
 }
 
 bool ButtonStateMachine::IsPressedPinLevel(int pinLevel) const
 {
     return pinLevel == _pressedPinLevel;
-}
-
-void ButtonStateMachine::TransitionTo(ButtonState& nextState)
-{
-    if (_currentState == &nextState)
-    {
-        return;
-    }
-
-    if (_currentState != nullptr)
-    {
-        _currentState->Exit();
-    }
-
-    _currentState = &nextState;
-    _currentState->Enter();
-}
-
-void ButtonStateMachine::TransitionToStartPressState()
-{
-    TransitionTo(_startPressState);
-}
-
-void ButtonStateMachine::TransitionToHoldState()
-{
-    TransitionTo(_holdState);
-}
-
-void ButtonStateMachine::TransitionToReleaseState()
-{
-    TransitionTo(_releaseState);
-}
-
-void ButtonStateMachine::InvokeStartPressCallback()
-{
-    if (_onStartPress != nullptr)
-    {
-        _onStartPress();
-    }
-}
-
-void ButtonStateMachine::InvokeHoldCallback()
-{
-    if (_onHold != nullptr)
-    {
-        _onHold();
-    }
-}
-
-void ButtonStateMachine::InvokeReleaseCallback()
-{
-    if (_onRelease != nullptr)
-    {
-        _onRelease();
-    }
-}
-
-unsigned long ButtonStateMachine::GetHoldMilliseconds() const
-{
-    return _holdMilliseconds;
 }

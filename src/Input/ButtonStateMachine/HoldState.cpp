@@ -1,5 +1,5 @@
-#include <Input/ButtonStateMachine.h>
-#include <Input/HoldState.h>
+#include <Input/ButtonStateMachine/ButtonStateMachine.h>
+#include <Input/ButtonStateMachine/HoldState.h>
 
 HoldState::HoldState(ButtonStateMachine& buttonStateMachine)
     : ButtonState(buttonStateMachine)
@@ -8,10 +8,5 @@ HoldState::HoldState(ButtonStateMachine& buttonStateMachine)
 
 void HoldState::Enter()
 {
-    _buttonStateMachine.InvokeHoldCallback();
 }
 
-void HoldState::OnReleased()
-{
-    _buttonStateMachine.TransitionToReleaseState();
-}
