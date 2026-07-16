@@ -1,6 +1,6 @@
 #include <Input/ButtonDebounced.h>
+#include <Timing/AsyncDelay.h>
 
-ButtonDebounced* ButtonDebounced::_instance = nullptr;
 
 ButtonDebounced::ButtonDebounced(
     AsyncDelay& asyncDelay,
@@ -23,8 +23,6 @@ ButtonDebounced::ButtonDebounced(
     _isPressed = digitalRead(_pin) == LOW;
     _lastRawPressed = _isPressed;
     _isDebounceWaiting = false;
-
-    _instance = this;
 }
 
 void ButtonDebounced::Tick()
@@ -47,33 +45,24 @@ void ButtonDebounced::Tick()
 
     _asyncDelay.Once(
         _debounceMilliseconds,
-        OnDebounceFinished,
+        AsyncDelay::Subscription{OnDebounceFinished,this},
         "Button Debounce");
 }
 
-void ButtonDebounced::OnDebounceFinished()
+void ButtonDebounced::OnDebounceFinished(void* context)
 {
-    if (_instance == nullptr)
-    {
-        return;
-    }
-
-    _instance->CheckDebouncedState();
+    ButtonDebounced* instance = static_cast<ButtonDebounced*>(context);
+    instance->CheckDebouncedState();
 }
-
 void ButtonDebounced::CheckDebouncedState()
 {
     _isDebounceWaiting = false;
-
     bool currentPressed = digitalRead(_pin) == LOW;
-
     if (currentPressed == _isPressed)
     {
         return;
     }
-
     _isPressed = currentPressed;
-
     if (_isPressed)
     {
         if (_onPressed != nullptr)

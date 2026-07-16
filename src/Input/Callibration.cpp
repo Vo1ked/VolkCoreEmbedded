@@ -1,6 +1,5 @@
 #include <Input/Callibration.h>
 
-Callibration* Callibration:: _instance = nullptr;
 
 Callibration::Callibration(
     AsyncDelay& asyncDelay,
@@ -14,15 +13,12 @@ Callibration::Callibration(
     _dimensionsCount = dimensionsCount;
     _reedDelay = reedDelay;
     logsEnabled = enableLogs;
-    _instance = this;
 }
 
-void Callibration::ReadDataStatic()
+void Callibration::ReadDataStatic(void* context)
 {
-    if (_instance != nullptr)
-    {
-        _instance->ReadData();
-    }
+    Callibration* instance = static_cast<Callibration*>(context);
+    instance->ReadData();
 }
 
 void Callibration::ReadData(){
@@ -39,7 +35,7 @@ void Callibration::ReadData(){
     _currentSum += analogRead(_pin);
     char message[64];
     snprintf(message,sizeof(message),"Callibration read #%d",_currentRead);
-    _asyncDelay.Once(_reedDelay,ReadDataStatic,message);
+    _asyncDelay.Once(_reedDelay,AsyncDelay::Subscription{ReadDataStatic},message);
 }
 void Callibration::Calibrate(Callback onEnd){
     _currentSum = 0;
