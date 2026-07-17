@@ -21,10 +21,9 @@ public:
 
 private:
     void ReadData();
-    static void ReadDataStatic();
+    static void ReadDataStatic(void* context);
     void WriteLogs(char* message);
 
-    static Callibration* _instance;
     AsyncDelay& _asyncDelay;
 
     byte _pin;

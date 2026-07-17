@@ -20,11 +20,10 @@ public:
     bool IsPressed() const { return _isPressed; }
 
 private:
-    static void OnDebounceFinished();
+    static void OnDebounceFinished(void* context);
     void CheckDebouncedState();
 
 private:
-    static ButtonDebounced* _instance;
 
     AsyncDelay& _asyncDelay;
 
