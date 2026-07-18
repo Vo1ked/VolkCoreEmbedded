@@ -5,6 +5,11 @@ ValueAnimator::ValueAnimator(AsyncDelay& asyncDelay)
 {
 }
 
+ValueAnimator::~ValueAnimator()
+{
+    Stop();
+}
+
 unsigned long ValueAnimator::Animate(
     float startValue,
     float targetValue,
