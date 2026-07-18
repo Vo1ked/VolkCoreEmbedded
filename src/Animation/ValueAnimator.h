@@ -9,6 +9,12 @@ class ValueAnimator final
 {
 public:
     explicit ValueAnimator(AsyncDelay& asyncDelay);
+    ~ValueAnimator();
+
+    ValueAnimator(const ValueAnimator& other) = delete;
+    ValueAnimator& operator=(const ValueAnimator& other) = delete;
+    ValueAnimator(ValueAnimator&& other) = delete;
+    ValueAnimator& operator=(ValueAnimator&& other) = delete;
 
     unsigned long Animate(
         float startValue,
