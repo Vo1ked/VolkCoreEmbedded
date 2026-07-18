@@ -45,7 +45,7 @@ void ButtonDebounced::Tick()
 
     _asyncDelay.Once(
         _debounceMilliseconds,
-        AsyncDelay::Subscription{OnDebounceFinished,this},
+        {OnDebounceFinished,this},
         "Button Debounce");
 }
 

@@ -1,16 +1,10 @@
 #pragma once
 #include <Arduino.h>
+#include <Events\Events.h>
 
 class AsyncDelay
 {
 public:
-    using Callback = void (*)(void*);
-    
-    struct Subscription {
-        Callback callback;
-        void* context;
-    };
-
     bool EnableLogs;
     AsyncDelay(bool enableLogs = true);
 
