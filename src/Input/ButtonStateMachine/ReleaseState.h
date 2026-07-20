@@ -2,14 +2,11 @@
 
 #include <Input/ButtonStateMachine/ButtonState.h>
 
-class ReleaseState : public ButtonState
+class ReleaseState final : public ButtonState
 {
 public:
     explicit ReleaseState(ButtonStateMachine& buttonStateMachine);
 
-    void Tick(unsigned long currentMilliseconds) override;
-    char* ReleaseState::GetName() const override
-    {
-        return "Release State";
-    }
+    void Enter() override;
+    const char* GetName() const override;
 };
