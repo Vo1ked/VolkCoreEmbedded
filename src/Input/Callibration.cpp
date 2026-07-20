@@ -35,7 +35,7 @@ void Callibration::ReadData(){
     _currentSum += analogRead(_pin);
     char message[64];
     snprintf(message,sizeof(message),"Callibration read #%d",_currentRead);
-    _asyncDelay.Once(_reedDelay,{ReadDataStatic},message);
+    _asyncDelay.Once(_reedDelay,{this,ReadDataStatic},message);
 }
 void Callibration::Calibrate(Callback onEnd){
     _currentSum = 0;

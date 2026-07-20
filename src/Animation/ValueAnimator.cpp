@@ -39,7 +39,7 @@ unsigned long ValueAnimator::Animate(
     _startTimeMilliseconds = millis();
     _animationSubscriptionId = _asyncDelay.Every(
         UPDATE_INTERVAL_MILLISECONDS,
-        {OnAnimationTick, this},
+        {this,OnAnimationTick},
         "Value Animator");
 
     if (_animationSubscriptionId == 0)

@@ -25,7 +25,7 @@ void Blink::Start(
     
     _delayEventId = _asyncDelay.Once(
         _onMilliseconds,
-        {OnTimerFinished,this},
+        {this,OnTimerFinished},
         "Default Blink On");
 }
 
@@ -60,6 +60,6 @@ void Blink::SwitchState()
 
     _delayEventId = _asyncDelay.Once(
         _isEnabled ? _onMilliseconds : _offMilliseconds,
-        {OnTimerFinished,this},
+        {this,OnTimerFinished},
         _isEnabled ? "Default Blink On" : "Default Blink Off");
 }
