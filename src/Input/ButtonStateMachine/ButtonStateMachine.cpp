@@ -1,22 +1,26 @@
 #include <Input/ButtonStateMachine/ButtonStateMachine.h>
-#include <Input/ButtonStateMachine/ButtonLocalData.h>
+
+#include <Events/Events.h>
+#include <Input/ButtonStateMachine/HoldState.h>
+#include <Input/ButtonStateMachine/NoPressState.h>
+#include <Input/ButtonStateMachine/ReleaseState.h>
+#include <Input/ButtonStateMachine/StartPressState.h>
 
 ButtonStateMachine::ButtonStateMachine(
     byte pin,
     byte pinModeValue,
     byte pressedPinLevel
     #if !defined(ESP32)
-    ,byte interruptSlot
+    , byte interruptSlot
     #endif
 )
     : _pin(pin),
       _pinModeValue(pinModeValue),
-      _pressedPinLevel(pressedPinLevel),
-        #if !defined(ESP32)
-        ,_interruptSlot(interruptSlot)
-        #endif
+      _pressedPinLevel(pressedPinLevel)
+      #if !defined(ESP32)
+      , _interruptSlot(interruptSlot)
+      #endif
 {
-    _data = ButtonLocalData();
 }
 
 ButtonStateMachine::~ButtonStateMachine()
@@ -41,7 +45,7 @@ void ButtonStateMachine::DispatchInterrupt(byte interruptSlot)
 
     if (buttonStateMachine != nullptr)
     {
-        buttonStateMachine->CaptureVoltageChangeFromInterrupt();
+        buttonStateMachine->CapturePinChangeFromInterrupt();
     }
 }
 
@@ -66,33 +70,168 @@ void ButtonStateMachine::OnInterruptSlot3()
 }
 #endif
 
-void ButtonStateMachine::Begin(std::unique_ptr<ButtonState> startState, ButtonSubscription onStateChanged)
+bool ButtonStateMachine::Begin()
 {
-    if (_isStarted)
+    return BeginDefault(
+        DefaultButtonStateConfiguration{},
+        nullptr,
+        nullptr
+    );
+}
+
+bool ButtonStateMachine::Begin(
+    const ButtonSubscription& onStateChanged
+)
+{
+    return BeginDefault(
+        DefaultButtonStateConfiguration{},
+        onStateChanged.context,
+        onStateChanged.callback
+    );
+}
+
+bool ButtonStateMachine::Begin(
+    const DefaultButtonStateConfiguration& configuration
+)
+{
+    return BeginDefault(configuration, nullptr, nullptr);
+}
+
+bool ButtonStateMachine::Begin(
+    const DefaultButtonStateConfiguration& configuration,
+    const ButtonSubscription& onStateChanged
+)
+{
+    return BeginDefault(
+        configuration,
+        onStateChanged.context,
+        onStateChanged.callback
+    );
+}
+
+bool ButtonStateMachine::Begin(
+    ButtonStateGraph&& stateGraph,
+    ButtonStateId startStateId
+)
+{
+    return BeginGraph(
+        std::move(stateGraph),
+        startStateId,
+        nullptr,
+        nullptr
+    );
+}
+
+bool ButtonStateMachine::Begin(
+    ButtonStateGraph&& stateGraph,
+    ButtonStateId startStateId,
+    const ButtonSubscription& onStateChanged
+)
+{
+    return BeginGraph(
+        std::move(stateGraph),
+        startStateId,
+        onStateChanged.context,
+        onStateChanged.callback
+    );
+}
+
+bool ButtonStateMachine::BeginDefault(
+    const DefaultButtonStateConfiguration& configuration,
+    void* callbackContext,
+    StateChangedCallback callback
+)
+{
+    ButtonStateGraph stateGraph(*this);
+
+    const ButtonStateId noPressStateId =
+        stateGraph.AddState<NoPressState>();
+    const ButtonStateId startPressStateId =
+        stateGraph.AddState<StartPressState>();
+    const ButtonStateId holdStateId =
+        stateGraph.AddState<HoldState>(
+            configuration.debounceMilliseconds
+        );
+    const ButtonStateId releaseStateId =
+        stateGraph.AddState<ReleaseState>();
+
+    const bool wereTransitionsAdded =
+        stateGraph.AddTransition(
+            noPressStateId,
+            ButtonStateEventIds::Pressed,
+            startPressStateId
+        ) &&
+        stateGraph.AddTransition(
+            startPressStateId,
+            ButtonStateEventIds::Completed,
+            holdStateId
+        ) &&
+        stateGraph.AddTransition(
+            holdStateId,
+            ButtonStateEventIds::Released,
+            releaseStateId
+        ) &&
+        stateGraph.AddTransition(
+            releaseStateId,
+            ButtonStateEventIds::Completed,
+            noPressStateId
+        );
+
+    if (!wereTransitionsAdded)
     {
-        return;
+        return false;
+    }
+
+    return BeginGraph(
+        std::move(stateGraph),
+        noPressStateId,
+        callbackContext,
+        callback
+    );
+}
+
+bool ButtonStateMachine::BeginGraph(
+    ButtonStateGraph&& stateGraph,
+    ButtonStateId startStateId,
+    void* callbackContext,
+    StateChangedCallback callback
+)
+{
+    if (
+        _isStarted ||
+        !stateGraph.BelongsTo(*this) ||
+        !stateGraph.ContainsState(startStateId)
+    )
+    {
+        return false;
     }
 
     pinMode(_pin, _pinModeValue);
-    _onStateChanged = onStateChanged;
+
+    _stateGraph = std::make_unique<ButtonStateGraph>(
+        std::move(stateGraph)
+    );
+    _stateChangedContext = callbackContext;
+    _stateChangedCallback = callback;
     _isPressed = IsPressedPinLevel(digitalRead(_pin));
     _hasPendingInterrupt = false;
-    _isStarted = true;
+    _hasPendingState = false;
+    _currentState = nullptr;
+    _currentStateId = InvalidButtonStateId;
+    _pendingStateId = InvalidButtonStateId;
 
-#if defined(ESP32)
-    attachInterruptArg(
-        digitalPinToInterrupt(_pin),
-        OnPinVoltageChangedInterrupt,
-        this,
-        CHANGE);
-#else
-    attachInterrupt(
-        digitalPinToInterrupt(_pin),
-        OnPinVoltageChangedInterrupt,
-        CHANGE);
-#endif
-    SetState(std::move(startState));
+    if (!RegisterInterrupt())
+    {
+        _stateGraph.reset();
+        _stateChangedContext = nullptr;
+        _stateChangedCallback = nullptr;
+        return false;
+    }
+
+    _isStarted = true;
+    SetState(startStateId);
     ApplyPendingState();
+    return true;
 }
 
 void ButtonStateMachine::End()
@@ -102,22 +241,17 @@ void ButtonStateMachine::End()
         return;
     }
 
-    
-    #if !defined(ESP32)
-    detachInterrupt(_interruptSlot);
-    
-    if (_interruptInstances[_interruptSlot] == this)
-    {
-        _interruptInstances[_interruptSlot] = nullptr;
-    }
-    #endif
-    
-    detachInterrupt(digitalPinToInterrupt(_pin));
-    _currentState = nullptr;
-    _hasPendingInterrupt = false;
+    UnregisterInterrupt();
+
     _isStarted = false;
-    _pendingState = nullptr;
-    _onStateChanged = ButtonSubscription{};
+    _hasPendingInterrupt = false;
+    _hasPendingState = false;
+    _currentState = nullptr;
+    _currentStateId = InvalidButtonStateId;
+    _pendingStateId = InvalidButtonStateId;
+    _stateChangedContext = nullptr;
+    _stateChangedCallback = nullptr;
+    _stateGraph.reset();
 }
 
 void ButtonStateMachine::Tick()
@@ -133,57 +267,92 @@ void ButtonStateMachine::Tick()
     {
         _currentState->Tick(millis());
     }
+
     ApplyPendingState();
 }
 
-void ButtonStateMachine::SetState(std::unique_ptr<ButtonState> nextState ){
-    _pendingState = std::move(nextState);
+bool ButtonStateMachine::SetState(ButtonStateId stateId)
+{
+    if (
+        _stateGraph == nullptr ||
+        !_stateGraph->ContainsState(stateId)
+    )
+    {
+        return false;
+    }
+
+    _pendingStateId = stateId;
+    _hasPendingState = true;
+    return true;
 }
 
-void ButtonStateMachine::ApplyPendingState()
+bool ButtonStateMachine::RequestTransition(
+    ButtonStateEventId eventId
+)
 {
-    if (_pendingState == nullptr)
+    if (
+        _stateGraph == nullptr ||
+        _currentStateId == InvalidButtonStateId
+    )
     {
-        return;
+        return false;
     }
 
-    if (_currentState != nullptr)
-    {
-        _currentState.get()->Exit();
+    ButtonStateId targetStateId = InvalidButtonStateId;
 
-        if (!_currentState.get()->CanBeDisposed())
-        {
-            return;
-        }
+    if (
+        !_stateGraph->TryGetTargetStateId(
+            _currentStateId,
+            eventId,
+            targetStateId
+        )
+    )
+    {
+        return false;
     }
 
-    _currentState = std::move(_pendingState);
-    _currentState.get()->SetLocalData(_data);
-    _currentState->Enter();
-
-    if (_onStateChanged.callback != nullptr)
-    {
-        _onStateChanged.callback(_onStateChanged.context,*this);
-    }
-    
+    return SetState(targetStateId);
 }
 
-#if defined(ESP32)
-void IRAM_ATTR ButtonStateMachine::OnPinVoltageChangedInterrupt(void* context)
+bool ButtonStateMachine::IsPressed() const
 {
-    ButtonStateMachine* buttonStateMachine = static_cast<ButtonStateMachine*>(context);
-
-    if (buttonStateMachine != nullptr)
-    {
-        buttonStateMachine->CaptureVoltageChangeFromInterrupt();
-    }
+    return _isPressed;
 }
-#else
-void IRAM_ATTR ButtonStateMachine::OnPinVoltageChangedInterrupt()
+
+ButtonStateId ButtonStateMachine::GetCurrentStateId() const
 {
-    if (_interruptSlot >= InterruptSlotCount)
+    return _currentStateId;
+}
+
+ButtonState* ButtonStateMachine::GetCurrentState()
+{
+    return _currentState;
+}
+
+const ButtonState* ButtonStateMachine::GetCurrentState() const
+{
+    return _currentState;
+}
+
+bool ButtonStateMachine::RegisterInterrupt()
+{
+    #if defined(ESP32)
+    attachInterruptArg(
+        digitalPinToInterrupt(_pin),
+        OnPinVoltageChangedInterrupt,
+        this,
+        CHANGE
+    );
+    #else
+    if (
+        _interruptSlot >= InterruptSlotCount ||
+        (
+            _interruptInstances[_interruptSlot] != nullptr &&
+            _interruptInstances[_interruptSlot] != this
+        )
+    )
     {
-        return;
+        return false;
     }
 
     _interruptInstances[_interruptSlot] = this;
@@ -206,33 +375,43 @@ void IRAM_ATTR ButtonStateMachine::OnPinVoltageChangedInterrupt()
             attachInterrupt(3, OnInterruptSlot3, CHANGE);
             break;
     }
+    #endif
+
+    return true;
+}
+
+void ButtonStateMachine::UnregisterInterrupt()
+{
+    #if defined(ESP32)
+    detachInterrupt(digitalPinToInterrupt(_pin));
+    #else
+    detachInterrupt(_interruptSlot);
+
+    if (_interruptInstances[_interruptSlot] == this)
+    {
+        _interruptInstances[_interruptSlot] = nullptr;
+    }
+    #endif
+}
+
+#if defined(ESP32)
+void IRAM_ATTR ButtonStateMachine::OnPinVoltageChangedInterrupt(
+    void* context
+)
+{
+    ButtonStateMachine* buttonStateMachine =
+        static_cast<ButtonStateMachine*>(context);
+
+    if (buttonStateMachine != nullptr)
+    {
+        buttonStateMachine->CapturePinChangeFromInterrupt();
+    }
 }
 #endif
 
-void IRAM_ATTR ButtonStateMachine::CaptureVoltageChangeFromInterrupt()
+void IRAM_ATTR ButtonStateMachine::CapturePinChangeFromInterrupt()
 {
-    const int pinLevel = digitalRead(_pin);
-
-    if (pinLevel == _pressedPinLevel)
-    {
-        CaptureRisingVoltageInterrupt();
-    }
-    else
-    {
-        CaptureFallingVoltageInterrupt();
-    }
-}
-
-void IRAM_ATTR ButtonStateMachine::CaptureRisingVoltageInterrupt()
-{
-    _interruptedPinLevel = HIGH;
-    _lastInterruptMicroseconds = micros();
-    _hasPendingInterrupt = true;
-}
-
-void IRAM_ATTR ButtonStateMachine::CaptureFallingVoltageInterrupt()
-{
-    _interruptedPinLevel = LOW;
+    _interruptedPinLevel = digitalRead(_pin);
     _lastInterruptMicroseconds = micros();
     _hasPendingInterrupt = true;
 }
@@ -245,7 +424,8 @@ void ButtonStateMachine::ProcessPendingInterrupt()
     }
 
     noInterrupts();
-    const unsigned long interruptMicroseconds = _lastInterruptMicroseconds;
+    const unsigned long interruptMicroseconds =
+        _lastInterruptMicroseconds;
     const int interruptedPinLevel = _interruptedPinLevel;
     interrupts();
 
@@ -265,22 +445,57 @@ void ButtonStateMachine::ProcessPendingInterrupt()
 
     interrupts();
 
-    const bool isPressed = IsPressedPinLevel(stablePinLevel);
-
-    if (isPressed == _isPressed)
-    {
-        return;
-    }
-
-    _isPressed = isPressed;
-
-    if (_currentState == nullptr)
-    {
-        return;
-    }
+    _isPressed = IsPressedPinLevel(stablePinLevel);
 }
 
 bool ButtonStateMachine::IsPressedPinLevel(int pinLevel) const
 {
     return pinLevel == _pressedPinLevel;
+}
+
+void ButtonStateMachine::ApplyPendingState()
+{
+    if (!_hasPendingState || _stateGraph == nullptr)
+    {
+        return;
+    }
+
+    ButtonState* nextState =
+        _stateGraph->FindState(_pendingStateId);
+
+    if (nextState == nullptr)
+    {
+        _hasPendingState = false;
+        _pendingStateId = InvalidButtonStateId;
+        return;
+    }
+
+    if (_currentState != nullptr)
+    {
+        _currentState->Exit();
+
+        if (!_currentState->CanBeDisposed())
+        {
+            return;
+        }
+    }
+
+    const ButtonStateId nextStateId = _pendingStateId;
+    _hasPendingState = false;
+    _pendingStateId = InvalidButtonStateId;
+    _currentState = nextState;
+    _currentStateId = nextStateId;
+
+    _currentState->PrepareForEnter();
+    _currentState->Enter();
+
+    if (_stateChangedCallback != nullptr)
+    {
+        _stateChangedCallback(_stateChangedContext, *this);
+    }
+}
+
+ButtonLocalData& ButtonStateMachine::GetLocalData()
+{
+    return _data;
 }
