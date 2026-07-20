@@ -2,30 +2,20 @@
 
 #include <Input/ButtonStateMachine/ButtonState.h>
 
-template<typename NextStateType>
-class HoldState : public ButtonState
+class HoldState final : public ButtonState
 {
 public:
-    explicit HoldState(ButtonStateMachine& buttonStateMachine,unsigned long debounce = 20){
-        _debounce = debounce;
-    }
+    explicit HoldState(
+        ButtonStateMachine& buttonStateMachine,
+        unsigned long debounceMilliseconds = 20
+    );
 
-    void HoldState::Enter
+    void Enter() override;
+    void Tick(unsigned long currentMilliseconds) override;
+    const char* GetName() const override;
 
-    void HoldState::Tick(unsigned long currentMilliseconds) override{
-        _miliseconsPass = millis() - _data.lastClickStartMiliseconds;
-        if (!_buttonStateMachine.IsPressed && _miliseconsPass >= _debounce)
-        {
-            _buttonStateMachine.SetState(std::make_unique<NextStateType>(_buttonStateMachine));
-        }
-        
-    }
-    char* HoldState::GetName() const override
-    {
-        return "Hold State";
-    }
 private:
-    unsigned long _debounce;
-    unsigned long _miliseconsPass = 0;
-
+    unsigned long _debounceMilliseconds;
+    unsigned long _releaseStartedMilliseconds = 0;
+    bool _isReleasePending = false;
 };
