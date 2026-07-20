@@ -3,7 +3,6 @@
 
 ButtonStateMachine::ButtonStateMachine(
     byte pin,
-    Callback onStateChanged,
     byte pinModeValue,
     byte pressedPinLevel
     #if !defined(ESP32)
@@ -12,7 +11,7 @@ ButtonStateMachine::ButtonStateMachine(
 )
     : _pin(pin),
       _pinModeValue(pinModeValue),
-      _pressedPinLevel(pressedPinLevel)
+      _pressedPinLevel(pressedPinLevel),
         #if !defined(ESP32)
         ,_interruptSlot(interruptSlot)
         #endif
@@ -67,7 +66,7 @@ void ButtonStateMachine::OnInterruptSlot3()
 }
 #endif
 
-void ButtonStateMachine::Begin(std::unique_ptr<ButtonState> startState)
+void ButtonStateMachine::Begin(std::unique_ptr<ButtonState> startState, ButtonSubscription onStateChanged)
 {
     if (_isStarted)
     {
@@ -75,7 +74,7 @@ void ButtonStateMachine::Begin(std::unique_ptr<ButtonState> startState)
     }
 
     pinMode(_pin, _pinModeValue);
-
+    _onStateChanged = onStateChanged;
     _isPressed = IsPressedPinLevel(digitalRead(_pin));
     _hasPendingInterrupt = false;
     _isStarted = true;
@@ -118,6 +117,7 @@ void ButtonStateMachine::End()
     _hasPendingInterrupt = false;
     _isStarted = false;
     _pendingState = nullptr;
+    _onStateChanged = ButtonSubscription{};
 }
 
 void ButtonStateMachine::Tick()
@@ -161,9 +161,9 @@ void ButtonStateMachine::ApplyPendingState()
     _currentState.get()->SetLocalData(_data);
     _currentState->Enter();
 
-    if (_onStateChanged != nullptr)
+    if (_onStateChanged.callback != nullptr)
     {
-        _onStateChanged(*this);
+        _onStateChanged.callback(_onStateChanged.context,*this);
     }
     
 }

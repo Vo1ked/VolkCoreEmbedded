@@ -1,18 +1,28 @@
 #pragma once
 
+#include <Input/ButtonStateMachine/ButtonStateMachine.h>
+
 using Callback = void (*)(void* context);
 using ValueCallback = void (*)(void* context, float value);
+using ButtonCallback = void (*)(void* context, ButtonStateMachine& stateMachine);
 
 struct Subscription
 {
 public:
-    Callback callback = nullptr;
     void* context = nullptr;
+    Callback callback = nullptr;
 };
 
 struct ValueSubscription
 {
 public:
-    ValueCallback callback = nullptr;
     void* context = nullptr;
+    ValueCallback callback = nullptr;
+};
+
+struct ButtonSubscription
+{
+public:
+    void* context = nullptr;
+    ButtonCallback callback = nullptr;
 };

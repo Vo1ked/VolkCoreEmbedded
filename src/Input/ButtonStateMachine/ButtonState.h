@@ -18,6 +18,7 @@ public:
     virtual bool CanBeDisposed() const;
 protected:
     ButtonStateMachine& _buttonStateMachine;
+    ButtonLocalData _data;
     bool _stopInProress;
     bool _canBeDisposed;
 

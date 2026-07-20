@@ -3,6 +3,7 @@
 #include <Arduino.h>
 #include <memory>
 #include <Input/ButtonStateMachine/ButtonState.h>
+#include <Events/Events.h>
 
 #ifndef IRAM_ATTR
 #define IRAM_ATTR
@@ -11,11 +12,9 @@
 class ButtonStateMachine
 {
 public:
-    using Callback = void (*)(ButtonStateMachine& button);
 
     ButtonStateMachine(
         byte pin,
-        Callback onStateChanged,
         byte pinModeValue = INPUT_PULLUP,
         byte pressedPinLevel = HIGH
         #if !defined(ESP32)
@@ -25,7 +24,7 @@ public:
 
     ~ButtonStateMachine();
 
-    void Begin(std::unique_ptr<ButtonState> startState);
+    void Begin(std::unique_ptr<ButtonState> startState, ButtonSubscription onStateChanged);
     void End();
     void Tick();
     void SetState(std::unique_ptr<ButtonState> nextState);
@@ -67,7 +66,7 @@ private:
     byte _pinModeValue;
     byte _pressedPinLevel;
 
-    Callback _onStateChanged;
+    ButtonSubscription _onStateChanged;
 
     volatile bool _hasPendingInterrupt = false;
     volatile int _interruptedPinLevel = LOW;

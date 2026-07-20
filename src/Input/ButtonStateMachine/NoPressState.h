@@ -5,14 +5,16 @@
 class NoPressState: public ButtonState
 {
 public:
-    explicit NoPressState(ButtonStateMachine& buttonStateMachine);
+    explicit NoPressState(ButtonStateMachine& buttonStateMachine,ButtonState& nextState);
 
     void Enter() override;
     void Exit() override;
     void Tick(unsigned long currentMilliseconds) override;
+    void SetLocalData(ButtonLocalData& data) override;
     char* NoPressState::GetName() const override
     {
-        return "NoPressState";
+        return "No Press State";
     }
 private:
+    ButtonState _nextState;
 };

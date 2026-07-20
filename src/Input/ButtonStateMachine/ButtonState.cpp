@@ -12,9 +12,7 @@ const char* ButtonState::GetName() const
 
 bool ButtonState::CanBeDisposed() const {return _canBeDisposed;}
 
-void ButtonState::Enter()
-{
-}
+void ButtonState::Enter(){}
 
 void ButtonState::Exit()
 {
@@ -29,4 +27,7 @@ void ButtonState::Exit()
 void ButtonState::Tick(unsigned long currentMilliseconds)
 {
     static_cast<void>(currentMilliseconds);
+}
+void ButtonState::SetLocalData(ButtonLocalData& data){
+    _data = data;
 }

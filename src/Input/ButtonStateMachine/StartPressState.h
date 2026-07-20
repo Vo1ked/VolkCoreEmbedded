@@ -10,6 +10,7 @@ public:
     void Enter() override;
     void Exit() override;
     void Tick(unsigned long currentMilliseconds) override;
+    void SetLocalData(ButtonLocalData& data) override;
     char* StartPressState::GetName() const override
     {
         return "StartPressState";

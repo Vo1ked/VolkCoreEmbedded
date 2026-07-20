@@ -4,10 +4,8 @@
 #include <Input/ButtonStateMachine/StartPressState.h>
 #include <memory>
 
-NoPressState::NoPressState(ButtonStateMachine& buttonStateMachine)
-    : ButtonState(buttonStateMachine)
-{
-}
+NoPressState::NoPressState(ButtonStateMachine& buttonStateMachine,ButtonState& state)
+    : ButtonState(buttonStateMachine),_nextState(state){ }
 
 void NoPressState::Enter(){}
 void NoPressState::Exit(){
