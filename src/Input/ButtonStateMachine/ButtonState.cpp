@@ -1,26 +1,26 @@
 #include <Input/ButtonStateMachine/ButtonState.h>
+#include <Input/ButtonStateMachine/ButtonStateMachine.h>
 
 ButtonState::ButtonState(ButtonStateMachine& buttonStateMachine)
-    : _buttonStateMachine(buttonStateMachine)
+    : _buttonStateMachine(buttonStateMachine),
+      _data(buttonStateMachine.GetLocalData())
 {
 }
 
-const char* ButtonState::GetName() const
+ButtonState::~ButtonState() = default;
+
+void ButtonState::Enter()
 {
-    return "ButtonPress";
 }
-
-bool ButtonState::CanBeDisposed() const {return _canBeDisposed;}
-
-void ButtonState::Enter(){}
 
 void ButtonState::Exit()
 {
-    if (_stopInProress)
+    if (_isExitInProgress)
     {
         return;
     }
-    _stopInProress = true;
+
+    _isExitInProgress = true;
     _canBeDisposed = true;
 }
 
@@ -28,6 +28,19 @@ void ButtonState::Tick(unsigned long currentMilliseconds)
 {
     static_cast<void>(currentMilliseconds);
 }
-void ButtonState::SetLocalData(ButtonLocalData& data){
-    _data = data;
+
+bool ButtonState::CanBeDisposed() const
+{
+    return _canBeDisposed;
+}
+
+void ButtonState::RequestTransition(ButtonStateEventId eventId)
+{
+    _buttonStateMachine.RequestTransition(eventId);
+}
+
+void ButtonState::PrepareForEnter()
+{
+    _isExitInProgress = false;
+    _canBeDisposed = false;
 }
