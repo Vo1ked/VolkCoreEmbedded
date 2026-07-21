@@ -31,8 +31,3 @@ public:
     ButtonStateId targetStateId;
 };
 
-struct DefaultButtonStateConfiguration
-{
-public:
-    unsigned long debounceMilliseconds = 20;
-};
