@@ -1,10 +1,9 @@
 #include <Input/ButtonStateMachine/ButtonStateMachine.h>
 
-#include <Events/Events.h>
-#include <Input/ButtonStateMachine/HoldState.h>
-#include <Input/ButtonStateMachine/NoPressState.h>
-#include <Input/ButtonStateMachine/ReleaseState.h>
-#include <Input/ButtonStateMachine/StartPressState.h>
+#include <utility>
+
+#include <Input/ButtonStateMachine/ButtonConfig.h>
+#include <Input/ButtonStateMachine/ButtonStateGraph.h>
 
 ButtonStateMachine::ButtonStateMachine(
     byte pin,
@@ -70,123 +69,18 @@ void ButtonStateMachine::OnInterruptSlot3()
 }
 #endif
 
-bool ButtonStateMachine::Begin()
-{
-    return BeginDefault(
-        DefaultButtonStateConfiguration{},
-        nullptr,
-        nullptr
-    );
-}
-
 bool ButtonStateMachine::Begin(
-    const ButtonSubscription& onStateChanged
+    const ButtonConfig& configuration
 )
 {
-    return BeginDefault(
-        DefaultButtonStateConfiguration{},
-        onStateChanged.context,
-        onStateChanged.callback
-    );
-}
-
-bool ButtonStateMachine::Begin(
-    const DefaultButtonStateConfiguration& configuration
-)
-{
-    return BeginDefault(configuration, nullptr, nullptr);
-}
-
-bool ButtonStateMachine::Begin(
-    const DefaultButtonStateConfiguration& configuration,
-    const ButtonSubscription& onStateChanged
-)
-{
-    return BeginDefault(
-        configuration,
-        onStateChanged.context,
-        onStateChanged.callback
-    );
-}
-
-bool ButtonStateMachine::Begin(
-    ButtonStateGraph&& stateGraph,
-    ButtonStateId startStateId
-)
-{
-    return BeginGraph(
-        std::move(stateGraph),
-        startStateId,
-        nullptr,
-        nullptr
-    );
-}
-
-bool ButtonStateMachine::Begin(
-    ButtonStateGraph&& stateGraph,
-    ButtonStateId startStateId,
-    const ButtonSubscription& onStateChanged
-)
-{
-    return BeginGraph(
-        std::move(stateGraph),
-        startStateId,
-        onStateChanged.context,
-        onStateChanged.callback
-    );
-}
-
-bool ButtonStateMachine::BeginDefault(
-    const DefaultButtonStateConfiguration& configuration,
-    void* callbackContext,
-    StateChangedCallback callback
-)
-{
-    ButtonStateGraph stateGraph(*this);
-
-    const ButtonStateId noPressStateId =
-        stateGraph.AddState<NoPressState>();
-    const ButtonStateId startPressStateId =
-        stateGraph.AddState<StartPressState>();
-    const ButtonStateId holdStateId =
-        stateGraph.AddState<HoldState>(
-            configuration.debounceMilliseconds
-        );
-    const ButtonStateId releaseStateId =
-        stateGraph.AddState<ReleaseState>();
-
-    const bool wereTransitionsAdded =
-        stateGraph.AddTransition(
-            noPressStateId,
-            ButtonStateEventIds::Pressed,
-            startPressStateId
-        ) &&
-        stateGraph.AddTransition(
-            startPressStateId,
-            ButtonStateEventIds::Completed,
-            holdStateId
-        ) &&
-        stateGraph.AddTransition(
-            holdStateId,
-            ButtonStateEventIds::Released,
-            releaseStateId
-        ) &&
-        stateGraph.AddTransition(
-            releaseStateId,
-            ButtonStateEventIds::Completed,
-            noPressStateId
-        );
-
-    if (!wereTransitionsAdded)
-    {
-        return false;
-    }
+    ButtonStateGraph stateGraph =
+        configuration.CreateStateGraph(*this);
 
     return BeginGraph(
         std::move(stateGraph),
-        noPressStateId,
-        callbackContext,
-        callback
+        configuration.GetStartStateId(),
+        configuration.GetContext(),
+        configuration.GetCallback()
     );
 }
 
@@ -194,7 +88,7 @@ bool ButtonStateMachine::BeginGraph(
     ButtonStateGraph&& stateGraph,
     ButtonStateId startStateId,
     void* callbackContext,
-    StateChangedCallback callback
+    ButtonStateChangedCallback callback
 )
 {
     if (
