@@ -1,6 +1,6 @@
 #pragma once
 
-#include <Input/ButtonStateMachine/ButtonStateMachine.h>
+class ButtonStateMachine;
 
 using Callback = void (*)(void* context);
 using ValueCallback = void (*)(void* context, float value);

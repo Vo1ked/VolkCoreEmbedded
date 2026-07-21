@@ -199,7 +199,7 @@ bool ButtonStateMachine::RequestTransition(
     {
         return false;
     }
-    _currentEventId = &eventId;
+    _currentEventId = eventId;
     return SetState(targetStateId);
 }
 

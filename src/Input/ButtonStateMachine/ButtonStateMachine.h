@@ -42,7 +42,7 @@ public:
     bool IsPressed() const;
     ButtonStateId GetCurrentStateId() const { return _currentStateId;}
     ButtonState* GetCurrentState() {return _currentState;};
-    ButtonEventId* GetCurrentEventId() {return _currentEventId;};
+    ButtonEventId GetCurrentEventId() {return _currentEventId;};
     const ButtonState* GetCurrentState() const {return _currentState;};
 
 private:
@@ -100,5 +100,5 @@ private:
     ButtonState* _currentState = nullptr;
     ButtonStateId _currentStateId = InvalidButtonStateId;
     ButtonStateId _pendingStateId = InvalidButtonStateId;
-    ButtonEventId* _currentEventId;
+    ButtonEventId _currentEventId;
 };
