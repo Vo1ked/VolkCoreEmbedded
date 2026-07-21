@@ -1,7 +1,6 @@
 #pragma once
 
 class ButtonStateMachine;
-
 using Callback = void (*)(void* context);
 using ValueCallback = void (*)(void* context, float value);
 using ButtonEventCallback = void (*)(void* context, ButtonStateMachine& stateMachine);

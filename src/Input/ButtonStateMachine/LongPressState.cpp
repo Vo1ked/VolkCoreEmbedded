@@ -29,7 +29,7 @@ void LongPressState::Tick(unsigned long currentMilliseconds)
 
     if (duration >= _durationMilliseconds)
     {
-        RequestTransition(ButtonEventIds::LongPressReached);
+        RequestTransition(ButtonEventIds::LongPress);
     }
 }
 

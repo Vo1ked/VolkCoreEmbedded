@@ -12,7 +12,7 @@ namespace ButtonEventIds
     inline constexpr ButtonEventId Pressed = 0;
     inline constexpr ButtonEventId Completed = 1;
     inline constexpr ButtonEventId Released = 2;
-    inline constexpr ButtonEventId LongPressReached = 3;
+    inline constexpr ButtonEventId LongPress = 3;
 }
 
 namespace DefaultButtonStateIds
