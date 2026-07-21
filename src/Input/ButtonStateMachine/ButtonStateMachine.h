@@ -11,6 +11,8 @@
 #define IRAM_ATTR
 #endif
 
+class ButtonState;
+
 class ButtonStateMachine
 {
 public:
@@ -99,5 +101,3 @@ private:
     ButtonStateId _currentStateId = InvalidButtonStateId;
     ButtonStateId _pendingStateId = InvalidButtonStateId;
 };
-
-#include <Events/Events.h>
