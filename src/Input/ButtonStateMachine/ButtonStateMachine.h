@@ -4,14 +4,12 @@
 #include <memory>
 
 #include <Input/ButtonStateMachine/ButtonLocalData.h>
-#include <Input/ButtonStateMachine/ButtonStateGraph.h>
+#include <Input/ButtonStateMachine/ButtonConfig.h>
 #include <Input/ButtonStateMachine/ButtonStateTypes.h>
 
 #ifndef IRAM_ATTR
 #define IRAM_ATTR
 #endif
-
-struct ButtonSubscription;
 
 class ButtonStateMachine
 {
@@ -30,22 +28,7 @@ public:
     ButtonStateMachine(const ButtonStateMachine&) = delete;
     ButtonStateMachine& operator=(const ButtonStateMachine&) = delete;
 
-    bool Begin();
-    bool Begin(const ButtonSubscription& onStateChanged);
-    bool Begin(const DefaultButtonStateConfiguration& configuration);
-    bool Begin(
-        const DefaultButtonStateConfiguration& configuration,
-        const ButtonSubscription& onStateChanged
-    );
-    bool Begin(
-        ButtonStateGraph&& stateGraph,
-        ButtonStateId startStateId
-    );
-    bool Begin(
-        ButtonStateGraph&& stateGraph,
-        ButtonStateId startStateId,
-        const ButtonSubscription& onStateChanged
-    );
+    bool Begin(const ButtonConfig& configuration);
 
     void End();
     void Tick();
@@ -61,21 +44,11 @@ public:
 private:
     friend class ButtonState;
 
-    using StateChangedCallback = void (*)(
-        void* context,
-        ButtonStateMachine& buttonStateMachine
-    );
-
-    bool BeginDefault(
-        const DefaultButtonStateConfiguration& configuration,
-        void* callbackContext,
-        StateChangedCallback callback
-    );
     bool BeginGraph(
         ButtonStateGraph&& stateGraph,
         ButtonStateId startStateId,
         void* callbackContext,
-        StateChangedCallback callback
+        ButtonStateChangedCallback callback
     );
 
     bool RegisterInterrupt();
@@ -110,7 +83,7 @@ private:
     #endif
 
     void* _stateChangedContext = nullptr;
-    StateChangedCallback _stateChangedCallback = nullptr;
+    ButtonStateChangedCallback _stateChangedCallback = nullptr;
 
     volatile bool _hasPendingInterrupt = false;
     volatile int _interruptedPinLevel = LOW;
