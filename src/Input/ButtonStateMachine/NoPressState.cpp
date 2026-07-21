@@ -12,7 +12,7 @@ void NoPressState::Tick(unsigned long currentMilliseconds)
 
     if (_buttonStateMachine.IsPressed())
     {
-        RequestTransition(ButtonStateEventIds::Pressed);
+        RequestTransition(ButtonEventIds::Pressed);
     }
 }
 

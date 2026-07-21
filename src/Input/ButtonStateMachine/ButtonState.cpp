@@ -34,7 +34,7 @@ bool ButtonState::CanBeDisposed() const
     return _canBeDisposed;
 }
 
-void ButtonState::RequestTransition(ButtonStateEventId eventId)
+void ButtonState::RequestTransition(ButtonEventId eventId)
 {
     _buttonStateMachine.RequestTransition(eventId);
 }

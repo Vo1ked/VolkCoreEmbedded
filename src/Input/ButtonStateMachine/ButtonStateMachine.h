@@ -6,6 +6,7 @@
 #include <Input/ButtonStateMachine/ButtonLocalData.h>
 #include <Input/ButtonStateMachine/ButtonConfig.h>
 #include <Input/ButtonStateMachine/ButtonStateTypes.h>
+#include <Events/Events.h>
 
 #ifndef IRAM_ATTR
 #define IRAM_ATTR
@@ -36,12 +37,13 @@ public:
     void Tick();
 
     bool SetState(ButtonStateId stateId);
-    bool RequestTransition(ButtonStateEventId eventId);
+    bool RequestTransition(ButtonEventId eventId);
 
     bool IsPressed() const;
-    ButtonStateId GetCurrentStateId() const;
-    ButtonState* GetCurrentState();
-    const ButtonState* GetCurrentState() const;
+    ButtonStateId GetCurrentStateId() const { return _currentStateId;}
+    ButtonState* GetCurrentState() {return _currentState;};
+    ButtonEventId* GetCurrentEventId() {return _currentEventId;};
+    const ButtonState* GetCurrentState() const {return _currentState;};
 
 private:
     friend class ButtonState;
@@ -49,8 +51,7 @@ private:
     bool BeginGraph(
         ButtonStateGraph&& stateGraph,
         ButtonStateId startStateId,
-        void* callbackContext,
-        ButtonStateChangedCallback callback
+        ButtonSubscription callback
     );
 
     bool RegisterInterrupt();
@@ -84,8 +85,7 @@ private:
     byte _interruptSlot;
     #endif
 
-    void* _stateChangedContext = nullptr;
-    ButtonStateChangedCallback _stateChangedCallback = nullptr;
+    ButtonSubscription _subscription;
 
     volatile bool _hasPendingInterrupt = false;
     volatile int _interruptedPinLevel = LOW;
@@ -100,4 +100,5 @@ private:
     ButtonState* _currentState = nullptr;
     ButtonStateId _currentStateId = InvalidButtonStateId;
     ButtonStateId _pendingStateId = InvalidButtonStateId;
+    ButtonEventId* _currentEventId;
 };

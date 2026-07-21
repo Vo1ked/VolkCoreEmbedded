@@ -1,22 +1,16 @@
 #pragma once
 
 #include <Input/ButtonStateMachine/ButtonStateTypes.h>
+#include <Events/Events.h>
 
 class ButtonStateGraph;
 class ButtonStateMachine;
 
-using ButtonStateChangedCallback = void (*)(
-    void* context,
-    ButtonStateMachine& buttonStateMachine
-);
 
 class ButtonConfig
 {
 public:
-    ButtonConfig(
-        void* context,
-        ButtonStateChangedCallback callback
-    );
+    ButtonConfig(ButtonSubscription subscription);
 
     virtual ~ButtonConfig();
 
@@ -29,10 +23,8 @@ public:
 
     virtual ButtonStateId GetStartStateId() const = 0;
 
-    void* GetContext() const;
-    ButtonStateChangedCallback GetCallback() const;
+    ButtonSubscription GetSubscription() const { return _subscription;};
 
 private:
-    void* _context;
-    ButtonStateChangedCallback _callback;
+    ButtonSubscription _subscription;
 };

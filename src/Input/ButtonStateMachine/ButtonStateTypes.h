@@ -3,16 +3,16 @@
 #include <stdint.h>
 
 using ButtonStateId = uint16_t;
-using ButtonStateEventId = uint16_t;
+using ButtonEventId = uint16_t;
 
 inline constexpr ButtonStateId InvalidButtonStateId = UINT16_MAX;
 
-namespace ButtonStateEventIds
+namespace ButtonEventIds
 {
-    inline constexpr ButtonStateEventId Pressed = 0;
-    inline constexpr ButtonStateEventId Completed = 1;
-    inline constexpr ButtonStateEventId Released = 2;
-    inline constexpr ButtonStateEventId LongPressReached = 3;
+    inline constexpr ButtonEventId Pressed = 0;
+    inline constexpr ButtonEventId Completed = 1;
+    inline constexpr ButtonEventId Released = 2;
+    inline constexpr ButtonEventId LongPressReached = 3;
 }
 
 namespace DefaultButtonStateIds
@@ -27,7 +27,7 @@ struct ButtonStateTransition
 {
 public:
     ButtonStateId sourceStateId;
-    ButtonStateEventId eventId;
+    ButtonEventId eventId;
     ButtonStateId targetStateId;
 };
 

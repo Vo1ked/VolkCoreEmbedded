@@ -4,7 +4,7 @@
 
 using Callback = void (*)(void* context);
 using ValueCallback = void (*)(void* context, float value);
-using ButtonCallback = void (*)(void* context, ButtonStateMachine& stateMachine);
+using ButtonEventCallback = void (*)(void* context, ButtonStateMachine& stateMachine);
 
 struct Subscription
 {
@@ -24,5 +24,5 @@ struct ButtonSubscription
 {
 public:
     void* context = nullptr;
-    ButtonCallback callback = nullptr;
+    ButtonEventCallback callback = nullptr;
 };

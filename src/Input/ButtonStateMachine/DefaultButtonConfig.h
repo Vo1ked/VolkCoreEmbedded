@@ -5,10 +5,7 @@
 class DefaultButtonConfig final : public ButtonConfig
 {
 public:
-    DefaultButtonConfig(
-        void* context,
-        ButtonStateChangedCallback callback
-    );
+    DefaultButtonConfig(ButtonSubscription subscription);
 
     ButtonStateGraph CreateStateGraph(
         ButtonStateMachine& buttonStateMachine

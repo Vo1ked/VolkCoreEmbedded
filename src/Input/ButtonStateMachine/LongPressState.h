@@ -7,7 +7,8 @@ class LongPressState final : public ButtonState
 public:
     LongPressState(
         ButtonStateMachine& buttonStateMachine,
-        unsigned long durationMilliseconds
+        unsigned long durationMilliseconds,
+        unsigned long debounceMilliseconds
     );
 
     void Tick(unsigned long currentMilliseconds) override;
@@ -15,4 +16,5 @@ public:
 
 private:
     unsigned long _durationMilliseconds;
+    unsigned long _debounceMilliseconds;
 };

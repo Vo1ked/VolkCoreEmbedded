@@ -11,7 +11,7 @@ void StartPressState::Enter()
 {
     ++_data.totalClickCount;
     _data.lastClickStartMilliseconds = millis();
-    RequestTransition(ButtonStateEventIds::Completed);
+    RequestTransition(ButtonEventIds::Completed);
 }
 
 const char* StartPressState::GetName() const

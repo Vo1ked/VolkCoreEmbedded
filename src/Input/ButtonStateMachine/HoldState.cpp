@@ -10,33 +10,19 @@ HoldState::HoldState(
 {
 }
 
-void HoldState::Enter()
-{
-    _releaseStartedMilliseconds = 0;
-    _isReleasePending = false;
-}
-
 void HoldState::Tick(unsigned long currentMilliseconds)
 {
     if (_buttonStateMachine.IsPressed())
     {
-        _isReleasePending = false;
-        return;
-    }
-
-    if (!_isReleasePending)
-    {
-        _releaseStartedMilliseconds = currentMilliseconds;
-        _isReleasePending = true;
         return;
     }
 
     if (
-        currentMilliseconds - _releaseStartedMilliseconds >=
+        currentMilliseconds - _data.lastClickStartMilliseconds >=
         _debounceMilliseconds
     )
     {
-        RequestTransition(ButtonStateEventIds::Released);
+        RequestTransition(ButtonEventIds::Released);
     }
 }
 

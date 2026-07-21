@@ -50,7 +50,7 @@ public:
 
     bool AddTransition(
         ButtonStateId sourceStateId,
-        ButtonStateEventId eventId,
+        ButtonEventId eventId,
         ButtonStateId targetStateId
     );
 
@@ -68,7 +68,7 @@ private:
     bool ContainsState(ButtonStateId stateId) const;
     bool TryGetTargetStateId(
         ButtonStateId sourceStateId,
-        ButtonStateEventId eventId,
+        ButtonEventId eventId,
         ButtonStateId& targetStateId
     ) const;
     ButtonState* FindState(ButtonStateId stateId) const;

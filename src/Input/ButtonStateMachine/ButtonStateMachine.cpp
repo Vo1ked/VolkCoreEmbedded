@@ -79,16 +79,14 @@ bool ButtonStateMachine::Begin(
     return BeginGraph(
         std::move(stateGraph),
         configuration.GetStartStateId(),
-        configuration.GetContext(),
-        configuration.GetCallback()
+        configuration.GetSubscription()
     );
 }
 
 bool ButtonStateMachine::BeginGraph(
     ButtonStateGraph&& stateGraph,
     ButtonStateId startStateId,
-    void* callbackContext,
-    ButtonStateChangedCallback callback
+    ButtonSubscription callback
 )
 {
     if (
@@ -105,8 +103,7 @@ bool ButtonStateMachine::BeginGraph(
     _stateGraph = std::make_unique<ButtonStateGraph>(
         std::move(stateGraph)
     );
-    _stateChangedContext = callbackContext;
-    _stateChangedCallback = callback;
+    _subscription = callback;
     _isPressed = IsPressedPinLevel(digitalRead(_pin));
     _hasPendingInterrupt = false;
     _hasPendingState = false;
@@ -117,8 +114,7 @@ bool ButtonStateMachine::BeginGraph(
     if (!RegisterInterrupt())
     {
         _stateGraph.reset();
-        _stateChangedContext = nullptr;
-        _stateChangedCallback = nullptr;
+        _subscription = ButtonSubscription();
         return false;
     }
 
@@ -143,8 +139,7 @@ void ButtonStateMachine::End()
     _currentState = nullptr;
     _currentStateId = InvalidButtonStateId;
     _pendingStateId = InvalidButtonStateId;
-    _stateChangedContext = nullptr;
-    _stateChangedCallback = nullptr;
+    _subscription = ButtonSubscription();
     _stateGraph.reset();
 }
 
@@ -181,7 +176,7 @@ bool ButtonStateMachine::SetState(ButtonStateId stateId)
 }
 
 bool ButtonStateMachine::RequestTransition(
-    ButtonStateEventId eventId
+    ButtonEventId eventId
 )
 {
     if (
@@ -204,28 +199,13 @@ bool ButtonStateMachine::RequestTransition(
     {
         return false;
     }
-
+    _currentEventId = &eventId;
     return SetState(targetStateId);
 }
 
 bool ButtonStateMachine::IsPressed() const
 {
     return _isPressed;
-}
-
-ButtonStateId ButtonStateMachine::GetCurrentStateId() const
-{
-    return _currentStateId;
-}
-
-ButtonState* ButtonStateMachine::GetCurrentState()
-{
-    return _currentState;
-}
-
-const ButtonState* ButtonStateMachine::GetCurrentState() const
-{
-    return _currentState;
 }
 
 bool ButtonStateMachine::RegisterInterrupt()
@@ -382,11 +362,6 @@ void ButtonStateMachine::ApplyPendingState()
 
     _currentState->PrepareForEnter();
     _currentState->Enter();
-
-    if (_stateChangedCallback != nullptr)
-    {
-        _stateChangedCallback(_stateChangedContext, *this);
-    }
 }
 
 ButtonLocalData& ButtonStateMachine::GetLocalData()

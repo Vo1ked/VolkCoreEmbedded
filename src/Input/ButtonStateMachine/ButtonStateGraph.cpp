@@ -19,7 +19,7 @@ ButtonStateGraph::ButtonStateGraph(ButtonStateGraph&& other) noexcept
 
 bool ButtonStateGraph::AddTransition(
     ButtonStateId sourceStateId,
-    ButtonStateEventId eventId,
+    ButtonEventId eventId,
     ButtonStateId targetStateId
 )
 {
@@ -64,7 +64,7 @@ bool ButtonStateGraph::ContainsState(ButtonStateId stateId) const
 
 bool ButtonStateGraph::TryGetTargetStateId(
     ButtonStateId sourceStateId,
-    ButtonStateEventId eventId,
+    ButtonEventId eventId,
     ButtonStateId& targetStateId
 ) const
 {

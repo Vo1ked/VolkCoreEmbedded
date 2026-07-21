@@ -7,7 +7,7 @@ ReleaseState::ReleaseState(ButtonStateMachine& buttonStateMachine)
 
 void ReleaseState::Enter()
 {
-    RequestTransition(ButtonStateEventIds::Completed);
+    RequestTransition(ButtonEventIds::Completed);
 }
 
 const char* ReleaseState::GetName() const

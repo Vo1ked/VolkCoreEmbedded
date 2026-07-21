@@ -16,6 +16,4 @@ public:
 
 private:
     unsigned long _debounceMilliseconds;
-    unsigned long _releaseStartedMilliseconds = 0;
-    bool _isReleasePending = false;
 };

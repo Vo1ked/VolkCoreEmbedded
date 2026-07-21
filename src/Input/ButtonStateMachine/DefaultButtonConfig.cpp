@@ -7,13 +7,8 @@
 #include <Input/ButtonStateMachine/ReleaseState.h>
 #include <Input/ButtonStateMachine/StartPressState.h>
 
-DefaultButtonConfig::DefaultButtonConfig(
-    void* context,
-    ButtonStateChangedCallback callback
-)
-    : ButtonConfig(context, callback)
-{
-}
+DefaultButtonConfig::DefaultButtonConfig(ButtonSubscription subscription)
+    : ButtonConfig(subscription){}
 
 ButtonStateGraph DefaultButtonConfig::CreateStateGraph(
     ButtonStateMachine& buttonStateMachine
@@ -32,22 +27,22 @@ ButtonStateGraph DefaultButtonConfig::CreateStateGraph(
 
     stateGraph.AddTransition(
         noPressStateId,
-        ButtonStateEventIds::Pressed,
+        ButtonEventIds::Pressed,
         startPressStateId
     );
     stateGraph.AddTransition(
         startPressStateId,
-        ButtonStateEventIds::Completed,
+        ButtonEventIds::Completed,
         holdStateId
     );
     stateGraph.AddTransition(
         holdStateId,
-        ButtonStateEventIds::Released,
+        ButtonEventIds::Released,
         releaseStateId
     );
     stateGraph.AddTransition(
         releaseStateId,
-        ButtonStateEventIds::Completed,
+        ButtonEventIds::Completed,
         noPressStateId
     );
 

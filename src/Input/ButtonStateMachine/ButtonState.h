@@ -19,7 +19,7 @@ public:
     bool CanBeDisposed() const;
 
 protected:
-    void RequestTransition(ButtonStateEventId eventId);
+    void RequestTransition(ButtonEventId eventId);
 
     ButtonStateMachine& _buttonStateMachine;
     ButtonLocalData& _data;

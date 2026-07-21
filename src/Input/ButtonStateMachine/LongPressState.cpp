@@ -3,27 +3,33 @@
 
 LongPressState::LongPressState(
     ButtonStateMachine& buttonStateMachine,
-    unsigned long durationMilliseconds
+    unsigned long durationMilliseconds,
+    unsigned long debounceMilliseconds
+
 )
     : ButtonState(buttonStateMachine),
-      _durationMilliseconds(durationMilliseconds)
+      _durationMilliseconds(durationMilliseconds),
+      _debounceMilliseconds(debounceMilliseconds)
 {
 }
 
 void LongPressState::Tick(unsigned long currentMilliseconds)
 {
-    if (!_buttonStateMachine.IsPressed())
+    unsigned int duration = currentMilliseconds - _data.lastClickStartMilliseconds;
+    if (!_buttonStateMachine.IsPressed() && duration < _debounceMilliseconds)
     {
-        RequestTransition(ButtonStateEventIds::Released);
         return;
     }
 
-    if (
-        currentMilliseconds - _data.lastClickStartMilliseconds >=
-        _durationMilliseconds
-    )
+    if (!_buttonStateMachine.IsPressed() && duration >= _debounceMilliseconds)
     {
-        RequestTransition(ButtonStateEventIds::LongPressReached);
+        RequestTransition(ButtonEventIds::Released);
+        return;
+    }
+
+    if (duration >= _durationMilliseconds)
+    {
+        RequestTransition(ButtonEventIds::LongPressReached);
     }
 }
 
