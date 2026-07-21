@@ -200,6 +200,11 @@ bool ButtonStateMachine::RequestTransition(
         return false;
     }
     _currentEventId = eventId;
+    if (_subscription.callback != nullptr)
+    {
+        _subscription.callback(_subscription.context,*this);
+    }
+    
     return SetState(targetStateId);
 }
 
