@@ -7,15 +7,15 @@
 class LDR
 {
 public:
-    LDR(AsyncDelay& timer,byte pin,unsigned int checkDelay = 10, byte analogReadResolution = 12,adc_attenuation_t analogSetPinAttenuation = ADC_11db);
+    LDR(AsyncDelay& timer,byte pin,unsigned long checkDelay = 10, byte analogReadResolution = 12,adc_attenuation_t analogSetPinAttenuation = ADC_11db);
     void Start(ValueSubscription Callback);
     void Stop();
 
 private:
-    void OnValueChange();
+    static void OnValueChanged(void* context);
 
     ValueSubscription _callback;
-    unsigned int _checkDelay;
+    unsigned long _checkDelay;
     byte _pin;
     byte _analogReadResolution;
     AsyncDelay _asyncDelay;
