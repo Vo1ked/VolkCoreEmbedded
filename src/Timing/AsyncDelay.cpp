@@ -1,178 +1,267 @@
-#include <Timing/AsyncDelay.h>
+#include "Timing/AsyncDelay.hpp"
 
-AsyncDelay::AsyncDelay(bool enableLogs) : EnableLogs(enableLogs)
+#include <cinttypes>
+#include <cstdio>
+
+AsyncDelay::AsyncDelay(
+    const VolkCorePlatformApi& platformApi,
+    bool enableLogs
+)
+    : _platform(platformApi),
+      _enableLogs(enableLogs)
 {
-    _subscriptionsCount = 0;
 }
 
-unsigned long AsyncDelay::Once(unsigned long delayMilliseconds, Subscription subscription, const char* name)
+uint32_t AsyncDelay::ScheduleOnce(
+    uint64_t delayMilliseconds,
+    VolkCoreSubscription subscription,
+    const char* name
+)
 {
-    return Subscribe(delayMilliseconds, subscription, false, name);
+    return Schedule(
+        delayMilliseconds,
+        subscription,
+        false,
+        name
+    );
 }
 
-unsigned long AsyncDelay::Every(unsigned long delayMilliseconds, Subscription subscription, const char* name)
+uint32_t AsyncDelay::ScheduleEvery(
+    uint64_t intervalMilliseconds,
+    VolkCoreSubscription subscription,
+    const char* name
+)
 {
-    return Subscribe(delayMilliseconds, subscription, true, name);
+    return Schedule(
+        intervalMilliseconds,
+        subscription,
+        true,
+        name
+    );
 }
 
-void AsyncDelay::Unsubscribe(unsigned long subscriptionId)
+bool AsyncDelay::Unsubscribe(uint32_t subscriptionId)
 {
-    for (byte i = 0; i < _subscriptionsCount; i++)
+    const std::size_t subscriptionIndex =
+        FindSubscriptionIndex(subscriptionId);
+
+    if (subscriptionIndex == InvalidIndex)
     {
-        if (_subscriptions[i].subscriptionId == subscriptionId)
-        {
-            char message[64];
-            snprintf(message,sizeof(message),"Removing subscrption %s",_subscriptions[i].name);
-            SendLogs(message);
-            RemoveAt(i);
-            return;
-        }
+        return false;
     }
-}
 
+    char message[96];
+    std::snprintf(
+        message,
+        sizeof(message),
+        "Removing subscription %s",
+        _subscriptions[subscriptionIndex].name.data()
+    );
+    WriteLog(VOLK_CORE_LOG_LEVEL_DEBUG, message);
+
+    RemoveAt(subscriptionIndex);
+    return true;
+}
 
 void AsyncDelay::Tick()
 {
-    const unsigned long currentTimeMilliseconds = millis();
+    const uint64_t currentTimeMilliseconds =
+        _platform.GetMilliseconds();
 
-    unsigned long readySubscriptionIds[MAX_SUBSCRIPTIONS_COUNT];
-    byte readySubscriptionsCount = 0;
+    std::array<uint32_t, MaximumSubscriptionsCount>
+        readySubscriptionIds{};
+    std::size_t readySubscriptionsCount = 0;
 
-    // Зберігаємо ID підписок, готових до виконання.
-    for (byte i = 0; i < _subscriptionsCount; i++)
+    for (
+        std::size_t i = 0;
+        i < _subscriptionsCount;
+        ++i
+    )
     {
-        const _subscription& subscription = _subscriptions[i];
+        const SubscriptionEntry& subscription = _subscriptions[i];
+        const uint64_t elapsedMilliseconds =
+            currentTimeMilliseconds -
+            subscription.startTimeMilliseconds;
 
-        const bool isDelayFinished =
-            currentTimeMilliseconds - subscription.startTimeMilliseconds >=
-            subscription.delayMilliseconds;
-
-        if (isDelayFinished)
-        {
-            readySubscriptionIds[readySubscriptionsCount] =
-                subscription.subscriptionId;
-
-            readySubscriptionsCount++;
-        }
-    }
-
-    // Обробляємо за ID, тому зміщення елементів масиву безпечне.
-    for (byte i = 0; i < readySubscriptionsCount; i++)
-    {
-        const unsigned long subscriptionId = readySubscriptionIds[i];
-
-        byte subscriptionIndex = 0;
-        bool isSubscriptionFound = false;
-
-        for (byte j = 0; j < _subscriptionsCount; j++)
-        {
-            if (_subscriptions[j].subscriptionId == subscriptionId)
-            {
-                subscriptionIndex = j;
-                isSubscriptionFound = true;
-                break;
-            }
-        }
-
-        // Попередній callback міг уже видалити цю підписку.
-        if (!isSubscriptionFound)
+        if (elapsedMilliseconds < subscription.delayMilliseconds)
         {
             continue;
         }
 
-        _subscription& subscription =
-            _subscriptions[subscriptionIndex];
+        readySubscriptionIds[readySubscriptionsCount] =
+            subscription.subscriptionId;
+        ++readySubscriptionsCount;
+    }
 
-        const Callback callback =
-            subscription.subscription.callback;
+    for (
+        std::size_t i = 0;
+        i < readySubscriptionsCount;
+        ++i
+    )
+    {
+        const uint32_t subscriptionId = readySubscriptionIds[i];
+        const std::size_t subscriptionIndex =
+            FindSubscriptionIndex(subscriptionId);
 
-        void* context =
-            subscription.subscription.context;
-
-        const bool isRepeat = subscription.isRepeat;
-
-        if (isRepeat)
+        if (subscriptionIndex == InvalidIndex)
         {
-            // Оновлюємо перед callback, бо він може видалити підписку.
+            continue;
+        }
+
+        SubscriptionEntry& subscription =
+            _subscriptions[subscriptionIndex];
+        const VolkCoreCallback callback =
+            subscription.subscription.callback;
+        void* const callbackContext =
+            subscription.subscription.context;
+        const bool isRepeated = subscription.isRepeated;
+
+        if (isRepeated)
+        {
             subscription.startTimeMilliseconds =
                 currentTimeMilliseconds;
         }
         else
         {
-            char message[96];
-
-            snprintf(
-                message,
-                sizeof(message),
-                "Removing subscription %s",
-                subscription.name);
-
-            SendLogs(message);
-
-            // Видаляємо до callback, щоб посилання не стало невалідним.
             RemoveAt(subscriptionIndex);
         }
 
-        callback(context);
+        callback(callbackContext);
     }
 }
 
-unsigned long AsyncDelay::Subscribe(unsigned long delayMilliseconds, Subscription subscription, bool isRepeat,const char* name)
+uint64_t AsyncDelay::GetMilliseconds() const
 {
-    char message[128];
-    char callbackName[64];
-    if (!name)
-        snprintf(callbackName, sizeof(callbackName), "%s #%u", DEFAULT_NAME, _subscriptionsCount);
-    else
-        snprintf(callbackName, sizeof(callbackName),"%s", name);
-    
-
-    if (subscription.callback == nullptr )
-    {
-        Serial.print("No callback subscribe for "); Serial.print(callbackName); Serial.println(" canceled!"); 
-        return false;
-    }
-
-    if (_subscriptionsCount >= MAX_SUBSCRIPTIONS_COUNT)
-    {
-        snprintf(message,sizeof(message),"Subcription max count reached! subscrabtion for : %s",callbackName);
-        return false;
-    }
-    _subscriptions[_subscriptionsCount].subscriptionId = ++ _lastSubscriptionId;
-    _subscriptions[_subscriptionsCount].delayMilliseconds = delayMilliseconds;
-    _subscriptions[_subscriptionsCount].startTimeMilliseconds = millis();
-    _subscriptions[_subscriptionsCount].subscription = subscription;
-    _subscriptions[_subscriptionsCount].isRepeat = isRepeat;
-    snprintf(_subscriptions[_subscriptionsCount].name,sizeof(_subscriptions[_subscriptionsCount].name),"%s",callbackName);
-    snprintf(message,sizeof(message),"Subscription %s sucsses at index %d, started at %lu ms,  will be repited %s after %d seconds"
-    ,callbackName, _subscriptionsCount,_subscriptions[_subscriptionsCount].startTimeMilliseconds, isRepeat ? "multiple times" : "once",_subscriptions[_subscriptionsCount].delayMilliseconds);
-    SendLogs(message);
-    _subscriptionsCount++;
-    return _lastSubscriptionId;
+    return _platform.GetMilliseconds();
 }
 
-void AsyncDelay::RemoveAt(byte index)
+const Platform& AsyncDelay::GetPlatform() const
+{
+    return _platform;
+}
+
+uint32_t AsyncDelay::Schedule(
+    uint64_t delayMilliseconds,
+    VolkCoreSubscription subscription,
+    bool isRepeated,
+    const char* name
+)
+{
+    if (subscription.callback == nullptr)
+    {
+        WriteLog(
+            VOLK_CORE_LOG_LEVEL_WARNING,
+            "Subscription callback is null"
+        );
+        return 0;
+    }
+
+    if (_subscriptionsCount >= MaximumSubscriptionsCount)
+    {
+        WriteLog(
+            VOLK_CORE_LOG_LEVEL_ERROR,
+            "Subscription capacity reached"
+        );
+        return 0;
+    }
+
+    ++_lastSubscriptionId;
+    if (_lastSubscriptionId == 0)
+    {
+        ++_lastSubscriptionId;
+    }
+
+    SubscriptionEntry& entry =
+        _subscriptions[_subscriptionsCount];
+    entry.subscriptionId = _lastSubscriptionId;
+    entry.delayMilliseconds = delayMilliseconds;
+    entry.startTimeMilliseconds = _platform.GetMilliseconds();
+    entry.isRepeated = isRepeated;
+    entry.subscription = subscription;
+
+    if (name == nullptr || name[0] == '\0')
+    {
+        std::snprintf(
+            entry.name.data(),
+            entry.name.size(),
+            "Subscription #%" PRIu32,
+            entry.subscriptionId
+        );
+    }
+    else
+    {
+        std::snprintf(
+            entry.name.data(),
+            entry.name.size(),
+            "%s",
+            name
+        );
+    }
+
+    char message[160];
+    std::snprintf(
+        message,
+        sizeof(message),
+        "Scheduled %s at %" PRIu64 " ms with delay %" PRIu64 " ms",
+        entry.name.data(),
+        entry.startTimeMilliseconds,
+        entry.delayMilliseconds
+    );
+    WriteLog(VOLK_CORE_LOG_LEVEL_DEBUG, message);
+
+    ++_subscriptionsCount;
+    return entry.subscriptionId;
+}
+
+std::size_t AsyncDelay::FindSubscriptionIndex(
+    uint32_t subscriptionId
+) const
+{
+    for (
+        std::size_t i = 0;
+        i < _subscriptionsCount;
+        ++i
+    )
+    {
+        if (_subscriptions[i].subscriptionId == subscriptionId)
+        {
+            return i;
+        }
+    }
+
+    return InvalidIndex;
+}
+
+void AsyncDelay::RemoveAt(std::size_t index)
 {
     if (index >= _subscriptionsCount)
     {
-        char message[64];  
-        snprintf(message,sizeof(message),"Out of range ! try get %d but total count is %d", index, _subscriptionsCount);
-        SendLogs(message);
         return;
     }
 
-    for (byte i = index; i < _subscriptionsCount - 1; i++)
+    for (
+        std::size_t i = index;
+        i + 1 < _subscriptionsCount;
+        ++i
+    )
     {
         _subscriptions[i] = _subscriptions[i + 1];
     }
 
-    _subscriptionsCount--;
+    --_subscriptionsCount;
+    _subscriptions[_subscriptionsCount] = SubscriptionEntry{};
 }
 
-void AsyncDelay::SendLogs(const char* message){
-    if (this->EnableLogs)
+void AsyncDelay::WriteLog(
+    VolkCoreLogLevel level,
+    const char* message
+) const
+{
+    if (!_enableLogs)
     {
-        Serial.println(message);
+        return;
     }
-    
+
+    _platform.WriteLog(level, message);
 }
+

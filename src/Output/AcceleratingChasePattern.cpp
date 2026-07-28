@@ -1,111 +1,234 @@
-#include <Arduino.h>
+#include "Output/AcceleratingChasePattern.hpp"
 
-class AcceleratingChasePattern {
-private:
-    const uint8_t* _pins;
-    uint8_t _count;
-    uint32_t _startInterval;
-    uint32_t _interval;
-    uint32_t _lastUpdateTime = 0; // Внутрішній таймер-секундомір
-    uint8_t _currentState = 0;
-    uint32_t _currentDelay = 0;
-    uint32_t _currentBlinkDelay;
-    uint32_t _totalSecondsPass = 0;
-    uint32_t _timeWhenDivideSpeed;
-    uint32_t _speedDivider;
-    uint8_t _currentIndex = 0;
+#include <algorithm>
 
-    void showAll(){
-        for (uint8_t i = 0; i < _count; i++){
-            digitalWrite(_pins[i], HIGH);
-        }
+AcceleratingChasePattern::AcceleratingChasePattern(
+    const VolkCorePlatformApi& platformApi,
+    const VolkCoreAcceleratingChasePatternConfiguration& configuration
+)
+    : _platform(platformApi),
+      _pins(
+          configuration.pins,
+          configuration.pins + configuration.pins_count
+      ),
+      _startIntervalMilliseconds(
+          configuration.start_interval_milliseconds
+      ),
+      _intervalStepMilliseconds(
+          configuration.interval_step_milliseconds
+      ),
+      _fineStepThresholdMilliseconds(
+          configuration.fine_step_threshold_milliseconds
+      ),
+      _fineStepDivider(
+          std::max(UINT32_C(1), configuration.fine_step_divider)
+      ),
+      _activeHigh(configuration.active_high)
+{
+}
+
+AcceleratingChasePattern::~AcceleratingChasePattern()
+{
+    Stop();
+}
+
+VolkCoreStatus AcceleratingChasePattern::Initialize()
+{
+    if (_isInitialized)
+    {
+        return VOLK_CORE_STATUS_ALREADY_INITIALIZED;
     }
-    
-    void hideAll(){
-        for (uint8_t i = 0; i < _count; i++){
-            digitalWrite(_pins[i], LOW);
-        }
+
+    if (
+        _pins.empty() ||
+        _startIntervalMilliseconds == 0 ||
+        _intervalStepMilliseconds == 0
+    )
+    {
+        return VOLK_CORE_STATUS_INVALID_ARGUMENT;
     }
 
-    void changeDiod(uint8_t nextDiodIndex){
-    digitalWrite(_pins[nextDiodIndex], HIGH);
-    if(nextDiodIndex > 0)
-      digitalWrite(_pins[nextDiodIndex - 1], LOW);
-    else
-      digitalWrite(_pins[_count - 1], LOW);
-    }
-
-    void runState(){
-        switch (_currentState)
+    for (const uint32_t pin : _pins)
+    {
+        const VolkCoreStatus status =
+            _platform.ConfigureDigitalOutput(pin);
+        if (status != VOLK_CORE_STATUS_OK)
         {
-        case 0:
-           { showAll();
-            _currentDelay = _startInterval;
-            _currentState = 1;
+            return status;
+        }
+    }
+
+    _isInitialized = true;
+    return SetAll(false);
+}
+
+VolkCoreStatus AcceleratingChasePattern::Start()
+{
+    if (!_isInitialized)
+    {
+        return VOLK_CORE_STATUS_NOT_INITIALIZED;
+    }
+
+    StartCycle(_platform.GetMilliseconds());
+    return VOLK_CORE_STATUS_OK;
+}
+
+void AcceleratingChasePattern::Stop()
+{
+    _state = State::Stopped;
+    if (_isInitialized)
+    {
+        SetAll(false);
+    }
+}
+
+void AcceleratingChasePattern::Tick()
+{
+    if (_state == State::Stopped)
+    {
+        return;
+    }
+
+    const uint64_t currentMilliseconds =
+        _platform.GetMilliseconds();
+    if (currentMilliseconds < _nextUpdateMilliseconds)
+    {
+        return;
+    }
+
+    switch (_state)
+    {
+        case State::AllEnabled:
+            SetAll(false);
+            _state = State::AllDisabled;
+            _nextUpdateMilliseconds =
+                currentMilliseconds +
+                _startIntervalMilliseconds;
             break;
-           }
-        case 1:
-        {
-            hideAll();
-            _currentDelay = _startInterval;
-            _currentState = 2;
+
+        case State::AllDisabled:
+            _state = State::Chase;
+            _currentPinIndex = 0;
+            _currentIntervalMilliseconds =
+                _startIntervalMilliseconds;
+            ShowOnly(_currentPinIndex);
+            _nextUpdateMilliseconds =
+                currentMilliseconds +
+                _currentIntervalMilliseconds;
             break;
-        }
-        case 2:
-        {
-            if (_currentDelay <= 0)
+
+        case State::Chase:
+            ++_currentPinIndex;
+
+            if (_currentPinIndex >= _pins.size())
             {
-                _currentState = 3;
-                break;
+                _currentPinIndex = 0;
+                const uint64_t intervalStep = GetIntervalStep();
+
+                if (
+                    intervalStep == 0 ||
+                    _currentIntervalMilliseconds <= intervalStep
+                )
+                {
+                    StartCycle(currentMilliseconds);
+                    break;
+                }
+
+                _currentIntervalMilliseconds -= intervalStep;
             }
 
-            uint32_t divider = 1;
-            if (_currentDelay <= _timeWhenDivideSpeed)
-            {
-                divider = _speedDivider;
-            }
+            ShowOnly(_currentPinIndex);
+            _nextUpdateMilliseconds =
+                currentMilliseconds +
+                _currentIntervalMilliseconds;
+            break;
 
-            changeDiod(_currentIndex);
-            _currentIndex++;
-            if (_currentIndex >= _count)
-            {
-                _currentIndex = 0;
-                _currentDelay -= _interval / divider;
-            }
+        case State::Stopped:
             break;
-        }
-        case 3:
-            {
-            _currentDelay = _startInterval;
-            _currentState = 0;
-            break;
-            }
-        default:
-            break;
-        }
     }
-public:
-    AcceleratingChasePattern(const uint8_t* pins, uint8_t count,
-        uint32_t startInterval, uint32_t interval, 
-        uint32_t timeWhenDivideSpeed = 150,uint32_t speedDivider = 10): 
-    _pins(pins), _count(count),
-    _startInterval(startInterval),  _currentBlinkDelay(startInterval),
-     _interval(interval), _timeWhenDivideSpeed(timeWhenDivideSpeed), _speedDivider(speedDivider){}
+}
 
-    void init() {
-        for (uint8_t i = 0; i < _count; i++) {
-            pinMode(_pins[i], OUTPUT);
-            digitalWrite(_pins[i], LOW);
-        }
-    }
+VolkCoreStatus AcceleratingChasePattern::SetAll(
+    bool isEnabled
+)
+{
+    for (const uint32_t pin : _pins)
+    {
+        const VolkCoreStatus status =
+            _platform.WriteDigitalOutput(
+                pin,
+                GetOutputLevel(isEnabled)
+            );
 
-    void tick(){
-        _totalSecondsPass += millis();
-        if (_totalSecondsPass >= _currentDelay)
+        if (status != VOLK_CORE_STATUS_OK)
         {
-            runState();
-            _totalSecondsPass = 0;
+            return status;
         }
     }
-};
+
+    return VOLK_CORE_STATUS_OK;
+}
+
+VolkCoreStatus AcceleratingChasePattern::ShowOnly(
+    std::size_t pinIndex
+)
+{
+    if (pinIndex >= _pins.size())
+    {
+        return VOLK_CORE_STATUS_INVALID_ARGUMENT;
+    }
+
+    for (std::size_t i = 0; i < _pins.size(); ++i)
+    {
+        const VolkCoreStatus status =
+            _platform.WriteDigitalOutput(
+                _pins[i],
+                GetOutputLevel(i == pinIndex)
+            );
+
+        if (status != VOLK_CORE_STATUS_OK)
+        {
+            return status;
+        }
+    }
+
+    return VOLK_CORE_STATUS_OK;
+}
+
+int32_t AcceleratingChasePattern::GetOutputLevel(
+    bool isEnabled
+) const
+{
+    return isEnabled == _activeHigh ? 1 : 0;
+}
+
+uint64_t AcceleratingChasePattern::GetIntervalStep() const
+{
+    if (
+        _currentIntervalMilliseconds >
+        _fineStepThresholdMilliseconds
+    )
+    {
+        return _intervalStepMilliseconds;
+    }
+
+    return std::max(
+        UINT64_C(1),
+        _intervalStepMilliseconds / _fineStepDivider
+    );
+}
+
+void AcceleratingChasePattern::StartCycle(
+    uint64_t currentMilliseconds
+)
+{
+    _currentPinIndex = 0;
+    _currentIntervalMilliseconds =
+        _startIntervalMilliseconds;
+    _state = State::AllEnabled;
+    SetAll(true);
+    _nextUpdateMilliseconds =
+        currentMilliseconds +
+        _startIntervalMilliseconds;
+}
 

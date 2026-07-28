@@ -1,0 +1,8 @@
+version: "0.4.0"
+description: "Portable embedded utilities with a C ABI and an ESP-IDF platform adapter"
+url: "https://github.com/Vo1ked/VolkCoreEmbedded"
+repository: "https://github.com/Vo1ked/VolkCoreEmbedded.git"
+dependencies:
+  idf:
+    version: ">=5.5.4,<6.0.0"
+

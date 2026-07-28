@@ -1,4 +1,6 @@
-#include <Animation/ValueAnimator.h>
+#include "Animation/ValueAnimator.hpp"
+
+#include "Math/Ease.hpp"
 
 ValueAnimator::ValueAnimator(AsyncDelay& asyncDelay)
     : _asyncDelay(asyncDelay)
@@ -10,12 +12,13 @@ ValueAnimator::~ValueAnimator()
     Stop();
 }
 
-unsigned long ValueAnimator::Animate(
+uint32_t ValueAnimator::Animate(
     float startValue,
     float targetValue,
-    unsigned long durationMilliseconds,
-    EaseType curve,
-    ValueSubscription onChange)
+    uint64_t durationMilliseconds,
+    VolkCoreEaseType curve,
+    VolkCoreValueSubscription onChange
+)
 {
     Stop();
 
@@ -30,17 +33,21 @@ unsigned long ValueAnimator::Animate(
     _durationMilliseconds = durationMilliseconds;
     _curve = curve;
 
-    if (_durationMilliseconds == 0 || _startValue == _targetValue)
+    if (
+        _durationMilliseconds == 0 ||
+        _startValue == _targetValue
+    )
     {
         NotifyValue(_targetValue);
         return 0;
     }
 
-    _startTimeMilliseconds = millis();
-    _animationSubscriptionId = _asyncDelay.Every(
-        UPDATE_INTERVAL_MILLISECONDS,
-        {this,OnAnimationTick},
-        "Value Animator");
+    _startTimeMilliseconds = _asyncDelay.GetMilliseconds();
+    _animationSubscriptionId = _asyncDelay.ScheduleEvery(
+        UpdateIntervalMilliseconds,
+        {this, OnAnimationTick},
+        "Value animator"
+    );
 
     if (_animationSubscriptionId == 0)
     {
@@ -49,18 +56,16 @@ unsigned long ValueAnimator::Animate(
 
     _isAnimating = true;
     NotifyValue(_startValue);
-
     return _animationSubscriptionId;
 }
 
 void ValueAnimator::Stop()
 {
-    if (!_isAnimating)
+    if (_animationSubscriptionId != 0)
     {
-        return;
+        _asyncDelay.Unsubscribe(_animationSubscriptionId);
     }
 
-    _asyncDelay.Unsubscribe(_animationSubscriptionId);
     _animationSubscriptionId = 0;
     _isAnimating = false;
 }
@@ -72,20 +77,25 @@ bool ValueAnimator::IsAnimating() const
 
 void ValueAnimator::OnAnimationTick(void* context)
 {
-    ValueAnimator* instance = static_cast<ValueAnimator*>(context);
+    if (context == nullptr)
+    {
+        return;
+    }
+
+    ValueAnimator* const instance =
+        static_cast<ValueAnimator*>(context);
     instance->UpdateValue();
 }
 
 void ValueAnimator::UpdateValue()
 {
-    const unsigned long elapsedMilliseconds =
-        millis() - _startTimeMilliseconds;
+    const uint64_t elapsedMilliseconds =
+        _asyncDelay.GetMilliseconds() -
+        _startTimeMilliseconds;
 
     if (elapsedMilliseconds >= _durationMilliseconds)
     {
-        _asyncDelay.Unsubscribe(_animationSubscriptionId);
-        _animationSubscriptionId = 0;
-        _isAnimating = false;
+        Stop();
         NotifyValue(_targetValue);
         return;
     }
@@ -93,16 +103,25 @@ void ValueAnimator::UpdateValue()
     const double normalizedTime =
         static_cast<double>(elapsedMilliseconds) /
         static_cast<double>(_durationMilliseconds);
-
-    const double easedTime = Ease::GetEase(normalizedTime, _curve);
+    const double easedTime = Ease::Get(
+        normalizedTime,
+        _curve
+    );
     const float currentValue =
         _startValue +
-        (_targetValue - _startValue) * static_cast<float>(easedTime);
+        (_targetValue - _startValue) *
+        static_cast<float>(easedTime);
 
     NotifyValue(currentValue);
 }
 
 void ValueAnimator::NotifyValue(float value) const
 {
+    if (_onChange.callback == nullptr)
+    {
+        return;
+    }
+
     _onChange.callback(_onChange.context, value);
 }
+
