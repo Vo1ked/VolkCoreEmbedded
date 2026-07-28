@@ -9,6 +9,8 @@ class LDR
 public:
     LDR(AsyncDelay& timer,byte pin,unsigned long checkDelay = 10, byte analogReadResolution = 12,adc_attenuation_t analogSetPinAttenuation = ADC_11db);
     void Start(ValueSubscription Callback);
+    void SetAnalogReadResolution(byte resolution);
+    void SetAttenuation(adc_attenuation_t attenuation);
     void Stop();
 
 private:

@@ -14,6 +14,17 @@ void LDR::Stop(){
     _asyncDelay.Unsubscribe(_subcriptionId);
 }
 
+void LDR::SetAnalogReadResolution(byte resolution){
+    _analogReadResolution = resolution;
+    analogReadResolution(_analogReadResolution);
+}
+
+void LDR::SetAttenuation(adc_attenuation_t attenuation){
+    _adc_attenuation_t = attenuation;
+    analogSetPinAttenuation(_pin,_adc_attenuation_t);
+}
+
+
 void LDR::OnValueChanged(void* context)
 {
     if (context == nullptr)
