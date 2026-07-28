@@ -20,7 +20,7 @@ private:
     unsigned long _checkDelay;
     byte _pin;
     byte _analogReadResolution;
-    AsyncDelay _asyncDelay;
+    AsyncDelay& _asyncDelay;
     adc_attenuation_t _adc_attenuation_t;
     unsigned long _subcriptionId;
 };

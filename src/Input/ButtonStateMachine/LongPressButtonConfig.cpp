@@ -57,7 +57,7 @@ ButtonStateGraph LongPressButtonConfig::CreateStateGraph(
 
     stateGraph.AddTransition(
         holdStateId,
-        ButtonEventIds::LongPress,
+        ButtonEventIds::Released,
         releaseStateId
     );
 
