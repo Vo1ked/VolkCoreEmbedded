@@ -7,6 +7,14 @@
 #include <Input/ButtonStateMachine/States/ReleaseState.h>
 #include <Input/ButtonStateMachine/States/StartPressState.h>
 
+namespace DefaultButtonStateIds
+{
+    inline constexpr ButtonStateId NoPress = 0;
+    inline constexpr ButtonStateId StartPress = 1;
+    inline constexpr ButtonStateId Hold = 2;
+    inline constexpr ButtonStateId Release = 3;
+}
+
 DefaultButtonConfig::DefaultButtonConfig(ButtonSubscription subscription)
     : ButtonConfig(subscription){}
 

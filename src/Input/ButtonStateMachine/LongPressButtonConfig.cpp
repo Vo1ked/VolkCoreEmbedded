@@ -6,6 +6,16 @@
 #include <Input/ButtonStateMachine/States/NoPressState.h>
 #include <Input/ButtonStateMachine/States/ReleaseState.h>
 #include <Input/ButtonStateMachine/States/StartPressState.h>
+#include <Input/ButtonStateMachine/States/HoldState.h>
+
+namespace LongPressButtonStateIds
+{
+    inline constexpr ButtonStateId NoPress = 0;
+    inline constexpr ButtonStateId StartPress = 1;
+    inline constexpr ButtonStateId LongPress = 2;
+    inline constexpr ButtonStateId Hold = 3;
+    inline constexpr ButtonStateId Release = 4;
+}
 
 LongPressButtonConfig::LongPressButtonConfig(ButtonSubscription subscription)
     : ButtonConfig(subscription)
@@ -18,14 +28,11 @@ ButtonStateGraph LongPressButtonConfig::CreateStateGraph(
 {
     ButtonStateGraph stateGraph(buttonStateMachine);
 
-    const ButtonStateId noPressStateId =
-        stateGraph.AddState<NoPressState>();
-    const ButtonStateId startPressStateId =
-        stateGraph.AddState<StartPressState>();
-    const ButtonStateId LongPressStateId =
-        stateGraph.AddState<LongPressState>(longPressDuration,debounceMilliseconds);
-    const ButtonStateId releaseStateId =
-        stateGraph.AddState<ReleaseState>();
+    const ButtonStateId noPressStateId = stateGraph.AddState<NoPressState>();
+    const ButtonStateId startPressStateId = stateGraph.AddState<StartPressState>();
+    const ButtonStateId longPressStateId = stateGraph.AddState<LongPressState>(longPressDuration,debounceMilliseconds);
+    const ButtonStateId holdStateId = stateGraph.AddState<HoldState>();
+    const ButtonStateId releaseStateId = stateGraph.AddState<ReleaseState>();
 
     stateGraph.AddTransition(
         noPressStateId,
@@ -35,15 +42,21 @@ ButtonStateGraph LongPressButtonConfig::CreateStateGraph(
     stateGraph.AddTransition(
         startPressStateId,
         ButtonEventIds::Completed,
-        LongPressStateId
+        longPressStateId
     );
     stateGraph.AddTransition(
-        LongPressStateId,
+        longPressStateId,
         ButtonEventIds::ShortPress,
         releaseStateId
     );
     stateGraph.AddTransition(
-        LongPressStateId,
+        longPressStateId,
+        ButtonEventIds::LongPress,
+        holdStateId
+    );
+
+    stateGraph.AddTransition(
+        holdStateId,
         ButtonEventIds::LongPress,
         releaseStateId
     );
@@ -59,5 +72,5 @@ ButtonStateGraph LongPressButtonConfig::CreateStateGraph(
 
 ButtonStateId LongPressButtonConfig::GetStartStateId() const
 {
-    return DefaultButtonStateIds::NoPress;
+    return LongPressButtonStateIds::NoPress;
 }

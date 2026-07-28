@@ -16,14 +16,6 @@ namespace ButtonEventIds
     inline constexpr ButtonEventId LongPress = 4;
 }
 
-namespace DefaultButtonStateIds
-{
-    inline constexpr ButtonStateId NoPress = 0;
-    inline constexpr ButtonStateId StartPress = 1;
-    inline constexpr ButtonStateId Hold = 2;
-    inline constexpr ButtonStateId Release = 3;
-}
-
 struct ButtonStateTransition
 {
 public:
