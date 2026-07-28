@@ -72,7 +72,7 @@ remain private inside `src/`.
 - `ValueAnimator`: time-based values with ten easing curves
 - `Blink`: one-shot, repeated, and continuous GPIO blinking
 - `Button`: interrupt-assisted input with debounce, short press, and
-  long press events
+  long press events plus an optional external state graph
 - `Ldr`: periodic or immediate ADC oneshot reads
 - `Calibration`: asynchronous averaging of ADC samples
 - `Pwm`: native LEDC timer and channel control
@@ -82,6 +82,24 @@ FreeRTOS tasks are deliberately not created inside these modules. Call
 their `Tick` functions from the application task that owns them. Use
 separate FreeRTOS tasks only for larger independent application
 processes.
+
+### Custom button state graph
+
+`VolkCoreButton_ConfigureStateGraph()` accepts C arrays of state
+definitions and transitions. State IDs are caller-owned and may start
+at `0`. The standard button events use IDs `0..3`; custom event IDs can
+follow them.
+
+State callbacks receive the public button handle, so they can call:
+
+```c
+VolkCoreButton_RequestEvent(button, custom_event_id);
+VolkCoreButton_SetState(button, target_state_id);
+```
+
+Configure the graph before `VolkCoreButton_Start()`. The configuration
+arrays are copied by the component; callback context pointers remain
+owned by the application.
 
 ## ESP-IDF implementation
 
@@ -136,4 +154,3 @@ cmake -S tests/host -B build/host
 cmake --build build/host
 ctest --test-dir build/host --output-on-failure
 ```
-

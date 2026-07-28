@@ -104,6 +104,7 @@ public:
     )
         : instance(platformApi, configuration, subscription)
     {
+        instance.SetPublicHandle(this);
     }
 
     Button instance;
@@ -677,6 +678,19 @@ VolkCoreStatus VolkCoreButton_Create(
         : VOLK_CORE_STATUS_OK;
 }
 
+VolkCoreStatus VolkCoreButton_ConfigureStateGraph(
+    VolkCoreButton* button,
+    const VolkCoreButtonStateGraphConfiguration* configuration
+)
+{
+    if (button == nullptr || configuration == nullptr)
+    {
+        return VOLK_CORE_STATUS_INVALID_ARGUMENT;
+    }
+
+    return button->instance.ConfigureStateGraph(*configuration);
+}
+
 void VolkCoreButton_Destroy(VolkCoreButton* button)
 {
     delete button;
@@ -710,6 +724,44 @@ bool VolkCoreButton_IsPressed(const VolkCoreButton* button)
     return
         button != nullptr &&
         button->instance.IsPressed();
+}
+
+bool VolkCoreButton_SetState(
+    VolkCoreButton* button,
+    VolkCoreButtonStateId stateId
+)
+{
+    return
+        button != nullptr &&
+        button->instance.SetState(stateId);
+}
+
+bool VolkCoreButton_RequestEvent(
+    VolkCoreButton* button,
+    VolkCoreButtonEventId eventId
+)
+{
+    return
+        button != nullptr &&
+        button->instance.RequestEvent(eventId);
+}
+
+VolkCoreButtonStateId VolkCoreButton_GetCurrentStateId(
+    const VolkCoreButton* button
+)
+{
+    return button == nullptr
+        ? VOLK_CORE_INVALID_BUTTON_STATE_ID
+        : button->instance.GetCurrentStateId();
+}
+
+VolkCoreButtonEventId VolkCoreButton_GetCurrentEventId(
+    const VolkCoreButton* button
+)
+{
+    return button == nullptr
+        ? VOLK_CORE_INVALID_BUTTON_EVENT_ID
+        : button->instance.GetCurrentEventId();
 }
 
 VolkCoreStatus VolkCoreAcceleratingChasePattern_Create(
@@ -787,4 +839,3 @@ void VolkCoreAcceleratingChasePattern_Tick(
     }
 }
 }
-

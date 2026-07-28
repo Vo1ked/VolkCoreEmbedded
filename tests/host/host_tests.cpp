@@ -256,6 +256,15 @@ namespace
         *static_cast<int32_t*>(context) = value;
     }
 
+    void CountStateEnter(
+        void* context,
+        VolkCoreButton* button
+    )
+    {
+        assert(button != nullptr);
+        ++*static_cast<uint32_t*>(context);
+    }
+
     void TriggerPinInterrupt(MockPlatform& platform, uint32_t pin)
     {
         assert(platform.interruptCallbacks[pin] != nullptr);
@@ -385,10 +394,60 @@ namespace
                 &button
             ) == VOLK_CORE_STATUS_OK
         );
+
+        uint32_t stateEnterCounts[2]{};
+        const VolkCoreButtonStateDefinition stateDefinitions[] =
+        {
+            {
+                0,
+                &stateEnterCounts[0],
+                CountStateEnter,
+                nullptr,
+                nullptr
+            },
+            {
+                1,
+                &stateEnterCounts[1],
+                CountStateEnter,
+                nullptr,
+                nullptr
+            }
+        };
+        const VolkCoreButtonStateTransition transitions[] =
+        {
+            {
+                0,
+                VOLK_CORE_BUTTON_EVENT_PRESSED,
+                1
+            },
+            {
+                1,
+                VOLK_CORE_BUTTON_EVENT_RELEASED,
+                0
+            }
+        };
+        const VolkCoreButtonStateGraphConfiguration graphConfiguration =
+        {
+            stateDefinitions,
+            2,
+            transitions,
+            2,
+            0
+        };
+        assert(
+            VolkCoreButton_ConfigureStateGraph(
+                button,
+                &graphConfiguration
+            ) == VOLK_CORE_STATUS_OK
+        );
         assert(
             VolkCoreButton_Start(button) ==
             VOLK_CORE_STATUS_OK
         );
+        assert(
+            VolkCoreButton_GetCurrentStateId(button) == 0
+        );
+        assert(stateEnterCounts[0] == 1);
 
         platform.digitalLevels[ButtonPin] = 0;
         TriggerPinInterrupt(platform, ButtonPin);
@@ -399,6 +458,10 @@ namespace
         assert(
             eventCounts[VOLK_CORE_BUTTON_EVENT_PRESSED] == 1
         );
+        assert(
+            VolkCoreButton_GetCurrentStateId(button) == 1
+        );
+        assert(stateEnterCounts[1] == 1);
 
         platform.milliseconds = 120;
         VolkCoreButton_Tick(button);
@@ -418,6 +481,10 @@ namespace
         assert(
             eventCounts[VOLK_CORE_BUTTON_EVENT_SHORT_PRESS] == 0
         );
+        assert(
+            VolkCoreButton_GetCurrentStateId(button) == 0
+        );
+        assert(stateEnterCounts[0] == 2);
 
         VolkCoreButton_Destroy(button);
     }

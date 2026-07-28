@@ -74,6 +74,13 @@ VolkCoreStatus Button::Start()
         interruptStatus == VOLK_CORE_STATUS_OK;
 
     _isStarted = true;
+
+    if (_startStateId != VOLK_CORE_INVALID_BUTTON_STATE_ID)
+    {
+        SetState(_startStateId);
+        ApplyPendingState();
+    }
+
     return VOLK_CORE_STATUS_OK;
 }
 
@@ -91,9 +98,23 @@ void Button::Stop()
         );
     }
 
+    const VolkCoreButtonStateDefinition* const currentState =
+        FindState(_currentStateId);
+    if (currentState != nullptr && currentState->on_exit != nullptr)
+    {
+        currentState->on_exit(
+            currentState->context,
+            _publicHandle
+        );
+    }
+
     _isStarted = false;
     _isInterruptRegistered = false;
     _hasPendingPinChange = false;
+    _hasPendingState = false;
+    _currentStateId = VOLK_CORE_INVALID_BUTTON_STATE_ID;
+    _pendingStateId = VOLK_CORE_INVALID_BUTTON_STATE_ID;
+    _currentEventId = VOLK_CORE_INVALID_BUTTON_EVENT_ID;
 }
 
 void Button::Tick()
@@ -135,13 +156,219 @@ void Button::Tick()
     )
     {
         _longPressWasReported = true;
-        Notify(VOLK_CORE_BUTTON_EVENT_LONG_PRESS);
+        DispatchEvent(VOLK_CORE_BUTTON_EVENT_LONG_PRESS);
     }
+
+    const VolkCoreButtonStateDefinition* const currentState =
+        FindState(_currentStateId);
+    if (currentState != nullptr && currentState->on_tick != nullptr)
+    {
+        currentState->on_tick(
+            currentState->context,
+            _publicHandle,
+            currentMilliseconds
+        );
+    }
+
+    ApplyPendingState();
 }
 
 bool Button::IsPressed() const
 {
     return _isPressed;
+}
+
+void Button::SetPublicHandle(VolkCoreButton* publicHandle)
+{
+    _publicHandle = publicHandle;
+}
+
+VolkCoreStatus Button::ConfigureStateGraph(
+    const VolkCoreButtonStateGraphConfiguration& configuration
+)
+{
+    if (_isStarted)
+    {
+        return VOLK_CORE_STATUS_ALREADY_INITIALIZED;
+    }
+
+    if (
+        configuration.state_definitions == nullptr ||
+        configuration.state_definitions_count == 0 ||
+        (
+            configuration.transitions_count > 0 &&
+            configuration.transitions == nullptr
+        )
+    )
+    {
+        return VOLK_CORE_STATUS_INVALID_ARGUMENT;
+    }
+
+    const auto containsConfigurationState =
+        [&configuration](VolkCoreButtonStateId stateId)
+        {
+            for (
+                std::size_t i = 0;
+                i < configuration.state_definitions_count;
+                ++i
+            )
+            {
+                if (
+                    configuration.state_definitions[i].state_id ==
+                    stateId
+                )
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        };
+
+    for (
+        std::size_t i = 0;
+        i < configuration.state_definitions_count;
+        ++i
+    )
+    {
+        const VolkCoreButtonStateId stateId =
+            configuration.state_definitions[i].state_id;
+        if (stateId == VOLK_CORE_INVALID_BUTTON_STATE_ID)
+        {
+            return VOLK_CORE_STATUS_INVALID_ARGUMENT;
+        }
+
+        for (
+            std::size_t j = i + 1;
+            j < configuration.state_definitions_count;
+            ++j
+        )
+        {
+            if (
+                configuration.state_definitions[j].state_id ==
+                stateId
+            )
+            {
+                return VOLK_CORE_STATUS_INVALID_ARGUMENT;
+            }
+        }
+    }
+
+    if (!containsConfigurationState(configuration.start_state_id))
+    {
+        return VOLK_CORE_STATUS_INVALID_ARGUMENT;
+    }
+
+    for (
+        std::size_t i = 0;
+        i < configuration.transitions_count;
+        ++i
+    )
+    {
+        const VolkCoreButtonStateTransition& transition =
+            configuration.transitions[i];
+
+        if (
+            !containsConfigurationState(
+                transition.source_state_id
+            ) ||
+            !containsConfigurationState(
+                transition.target_state_id
+            )
+        )
+        {
+            return VOLK_CORE_STATUS_INVALID_ARGUMENT;
+        }
+
+        for (
+            std::size_t j = i + 1;
+            j < configuration.transitions_count;
+            ++j
+        )
+        {
+            const VolkCoreButtonStateTransition& otherTransition =
+                configuration.transitions[j];
+            if (
+                otherTransition.source_state_id ==
+                    transition.source_state_id &&
+                otherTransition.event_id == transition.event_id
+            )
+            {
+                return VOLK_CORE_STATUS_INVALID_ARGUMENT;
+            }
+        }
+    }
+
+    _stateDefinitions.assign(
+        configuration.state_definitions,
+        configuration.state_definitions +
+            configuration.state_definitions_count
+    );
+    if (configuration.transitions_count == 0)
+    {
+        _transitions.clear();
+    }
+    else
+    {
+        _transitions.assign(
+            configuration.transitions,
+            configuration.transitions +
+                configuration.transitions_count
+        );
+    }
+    _startStateId = configuration.start_state_id;
+    _currentStateId = VOLK_CORE_INVALID_BUTTON_STATE_ID;
+    _pendingStateId = VOLK_CORE_INVALID_BUTTON_STATE_ID;
+    _currentEventId = VOLK_CORE_INVALID_BUTTON_EVENT_ID;
+    _hasPendingState = false;
+    return VOLK_CORE_STATUS_OK;
+}
+
+bool Button::SetState(VolkCoreButtonStateId stateId)
+{
+    if (!ContainsState(stateId))
+    {
+        return false;
+    }
+
+    _pendingStateId = stateId;
+    _hasPendingState = true;
+    return true;
+}
+
+bool Button::RequestEvent(VolkCoreButtonEventId eventId)
+{
+    if (_currentStateId == VOLK_CORE_INVALID_BUTTON_STATE_ID)
+    {
+        return false;
+    }
+
+    for (
+        const VolkCoreButtonStateTransition& transition :
+        _transitions
+    )
+    {
+        if (
+            transition.source_state_id == _currentStateId &&
+            transition.event_id == eventId
+        )
+        {
+            _currentEventId = eventId;
+            return SetState(transition.target_state_id);
+        }
+    }
+
+    return false;
+}
+
+VolkCoreButtonStateId Button::GetCurrentStateId() const
+{
+    return _currentStateId;
+}
+
+VolkCoreButtonEventId Button::GetCurrentEventId() const
+{
+    return _currentEventId;
 }
 
 void Button::OnPinChanged(void* context)
@@ -202,7 +429,7 @@ void Button::ApplyStableLevel(
     {
         _pressStartedMilliseconds = currentMilliseconds;
         _longPressWasReported = false;
-        Notify(VOLK_CORE_BUTTON_EVENT_PRESSED);
+        DispatchEvent(VOLK_CORE_BUTTON_EVENT_PRESSED);
         return;
     }
 
@@ -210,19 +437,87 @@ void Button::ApplyStableLevel(
     {
         if (!_longPressWasReported)
         {
-            Notify(VOLK_CORE_BUTTON_EVENT_SHORT_PRESS);
+            DispatchEvent(VOLK_CORE_BUTTON_EVENT_SHORT_PRESS);
         }
 
-        Notify(VOLK_CORE_BUTTON_EVENT_RELEASED);
+        DispatchEvent(VOLK_CORE_BUTTON_EVENT_RELEASED);
     }
 }
 
-void Button::Notify(VolkCoreButtonEvent event) const
+void Button::DispatchEvent(VolkCoreButtonEvent event)
 {
+    RequestEvent(static_cast<VolkCoreButtonEventId>(event));
+
     if (_subscription.callback == nullptr)
     {
         return;
     }
 
     _subscription.callback(_subscription.context, event);
+}
+
+bool Button::ContainsState(
+    VolkCoreButtonStateId stateId
+) const
+{
+    return FindState(stateId) != nullptr;
+}
+
+const VolkCoreButtonStateDefinition* Button::FindState(
+    VolkCoreButtonStateId stateId
+) const
+{
+    for (
+        const VolkCoreButtonStateDefinition& stateDefinition :
+        _stateDefinitions
+    )
+    {
+        if (stateDefinition.state_id == stateId)
+        {
+            return &stateDefinition;
+        }
+    }
+
+    return nullptr;
+}
+
+void Button::ApplyPendingState()
+{
+    if (!_hasPendingState)
+    {
+        return;
+    }
+
+    const VolkCoreButtonStateId nextStateId = _pendingStateId;
+    const VolkCoreButtonStateDefinition* const nextState =
+        FindState(nextStateId);
+    if (nextState == nullptr)
+    {
+        _hasPendingState = false;
+        _pendingStateId = VOLK_CORE_INVALID_BUTTON_STATE_ID;
+        return;
+    }
+
+    _pendingStateId = VOLK_CORE_INVALID_BUTTON_STATE_ID;
+    _hasPendingState = false;
+
+    const VolkCoreButtonStateDefinition* const currentState =
+        FindState(_currentStateId);
+    if (currentState != nullptr && currentState->on_exit != nullptr)
+    {
+        currentState->on_exit(
+            currentState->context,
+            _publicHandle
+        );
+    }
+
+    _currentStateId = nextStateId;
+
+    if (nextState->on_enter != nullptr)
+    {
+        nextState->on_enter(
+            nextState->context,
+            _publicHandle
+        );
+    }
 }
