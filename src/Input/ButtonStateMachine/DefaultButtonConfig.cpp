@@ -24,14 +24,10 @@ ButtonStateGraph DefaultButtonConfig::CreateStateGraph(
 {
     ButtonStateGraph stateGraph(buttonStateMachine);
 
-    const ButtonStateId noPressStateId =
-        stateGraph.AddState<NoPressState>();
-    const ButtonStateId startPressStateId =
-        stateGraph.AddState<StartPressState>();
-    const ButtonStateId holdStateId =
-        stateGraph.AddState<HoldState>(debounceMilliseconds);
-    const ButtonStateId releaseStateId =
-        stateGraph.AddState<ReleaseState>();
+    const ButtonStateId noPressStateId = stateGraph.AddState<NoPressState>();
+    const ButtonStateId startPressStateId = stateGraph.AddState<StartPressState>();
+    const ButtonStateId holdStateId = stateGraph.AddState<HoldState>(debounceMilliseconds);
+    const ButtonStateId releaseStateId = stateGraph.AddState<ReleaseState>();
 
     stateGraph.AddTransition(
         noPressStateId,

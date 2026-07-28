@@ -3,12 +3,9 @@
 
 HoldState::HoldState(
     ButtonStateMachine& buttonStateMachine,
-    unsigned long debounceMilliseconds
-)
+    unsigned long debounceMilliseconds)
     : ButtonState(buttonStateMachine),
-      _debounceMilliseconds(debounceMilliseconds)
-{
-}
+      _debounceMilliseconds(debounceMilliseconds){ }
 
 void HoldState::Tick(unsigned long currentMilliseconds)
 {

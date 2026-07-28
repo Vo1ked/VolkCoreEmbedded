@@ -10,7 +10,6 @@ public:
         unsigned long debounceMilliseconds = 20
     );
 
-    void Enter() override;
     void Tick(unsigned long currentMilliseconds) override;
     const char* GetName() const override;
 
