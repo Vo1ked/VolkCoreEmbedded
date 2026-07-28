@@ -1,5 +1,5 @@
 #include <Input/ButtonStateMachine/ButtonStateMachine.h>
-#include <Input/ButtonStateMachine/LongPressState.h>
+#include <Input/ButtonStateMachine/States/LongPressState.h>
 
 LongPressState::LongPressState(
     ButtonStateMachine& buttonStateMachine,
@@ -23,7 +23,7 @@ void LongPressState::Tick(unsigned long currentMilliseconds)
 
     if (!_buttonStateMachine.IsPressed() && duration >= _debounceMilliseconds)
     {
-        RequestTransition(ButtonEventIds::Released);
+        RequestTransition(ButtonEventIds::ShortPress);
         return;
     }
 

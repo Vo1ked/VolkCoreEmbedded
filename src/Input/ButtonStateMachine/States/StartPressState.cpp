@@ -1,6 +1,6 @@
 #include <Arduino.h>
 
-#include <Input/ButtonStateMachine/StartPressState.h>
+#include <Input/ButtonStateMachine/States/StartPressState.h>
 
 StartPressState::StartPressState(ButtonStateMachine& buttonStateMachine)
     : ButtonState(buttonStateMachine)

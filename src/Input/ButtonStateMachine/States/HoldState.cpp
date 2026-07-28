@@ -1,5 +1,5 @@
 #include <Input/ButtonStateMachine/ButtonStateMachine.h>
-#include <Input/ButtonStateMachine/HoldState.h>
+#include <Input/ButtonStateMachine/States/HoldState.h>
 
 HoldState::HoldState(
     ButtonStateMachine& buttonStateMachine,

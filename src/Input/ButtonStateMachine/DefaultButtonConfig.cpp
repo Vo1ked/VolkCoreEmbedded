@@ -2,10 +2,10 @@
 
 #include <Input/ButtonStateMachine/ButtonStateGraph.h>
 #include <Input/ButtonStateMachine/DefaultButtonConfig.h>
-#include <Input/ButtonStateMachine/HoldState.h>
-#include <Input/ButtonStateMachine/NoPressState.h>
-#include <Input/ButtonStateMachine/ReleaseState.h>
-#include <Input/ButtonStateMachine/StartPressState.h>
+#include <Input/ButtonStateMachine/States/HoldState.h>
+#include <Input/ButtonStateMachine/States/NoPressState.h>
+#include <Input/ButtonStateMachine/States/ReleaseState.h>
+#include <Input/ButtonStateMachine/States/StartPressState.h>
 
 DefaultButtonConfig::DefaultButtonConfig(ButtonSubscription subscription)
     : ButtonConfig(subscription){}

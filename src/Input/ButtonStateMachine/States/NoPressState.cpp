@@ -1,5 +1,5 @@
 #include <Input/ButtonStateMachine/ButtonStateMachine.h>
-#include <Input/ButtonStateMachine/NoPressState.h>
+#include <Input/ButtonStateMachine/States/NoPressState.h>
 
 NoPressState::NoPressState(ButtonStateMachine& buttonStateMachine)
     : ButtonState(buttonStateMachine)

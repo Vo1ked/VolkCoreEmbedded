@@ -1,4 +1,4 @@
-#include <Input/ButtonStateMachine/ReleaseState.h>
+#include <Input/ButtonStateMachine/States/ReleaseState.h>
 
 ReleaseState::ReleaseState(ButtonStateMachine& buttonStateMachine)
     : ButtonState(buttonStateMachine)

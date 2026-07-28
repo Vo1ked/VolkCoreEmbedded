@@ -2,10 +2,10 @@
 
 #include <Input/ButtonStateMachine/ButtonStateGraph.h>
 #include <Input/ButtonStateMachine/LongPressButtonConfig.h>
-#include <Input/ButtonStateMachine/LongPressState.h>
-#include <Input/ButtonStateMachine/NoPressState.h>
-#include <Input/ButtonStateMachine/ReleaseState.h>
-#include <Input/ButtonStateMachine/StartPressState.h>
+#include <Input/ButtonStateMachine/States/LongPressState.h>
+#include <Input/ButtonStateMachine/States/NoPressState.h>
+#include <Input/ButtonStateMachine/States/ReleaseState.h>
+#include <Input/ButtonStateMachine/States/StartPressState.h>
 
 LongPressButtonConfig::LongPressButtonConfig(ButtonSubscription subscription)
     : ButtonConfig(subscription)
@@ -39,7 +39,7 @@ ButtonStateGraph LongPressButtonConfig::CreateStateGraph(
     );
     stateGraph.AddTransition(
         LongPressStateId,
-        ButtonEventIds::Released,
+        ButtonEventIds::ShortPress,
         releaseStateId
     );
     stateGraph.AddTransition(
