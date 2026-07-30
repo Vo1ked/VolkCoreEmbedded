@@ -19,7 +19,7 @@ void Blink::Repeat(unsigned long repeatCount,unsigned long onMilliseconds,unsign
     _onMilliseconds = onMilliseconds;
     _offMilliseconds = offMilliseconds;
     _targetCount = repeatCount;
-    _currentState = BlinkState::enabled;
+    SetState(BlinkState::enabled);
 
     _delayEventId = _asyncDelay.Once(
         _onMilliseconds,
@@ -104,5 +104,5 @@ void Blink::OnRepeatStateEnded(void* context){
 
 void Blink::SetState(BlinkState state){
     _currentState = state;
-    digitalWrite(_pin, _currentState);
+    digitalWrite(_pin, _currentState == BlinkState::enabled ? HIGH : LOW);
 }
