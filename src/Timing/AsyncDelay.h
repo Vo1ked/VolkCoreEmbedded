@@ -5,33 +5,33 @@
 class AsyncDelay
 {
 public:
-    bool EnableLogs;
-    AsyncDelay(bool enableLogs = true);
+    bool enable_logs;
+    AsyncDelay(bool enable_logs_arg = true);
 
-    unsigned long Once(unsigned long delayMilliseconds, Subscription callback,const char* name = nullptr);
-    unsigned long Every(unsigned long delayMilliseconds, Subscription callback,const char* name = nullptr);
-    void Unsubscribe(unsigned long subscriptionId);
-    void Tick();
+    unsigned long once(unsigned long delay_milliseconds, Subscription callback,const char* name = nullptr);
+    unsigned long every(unsigned long delay_milliseconds, Subscription callback,const char* name = nullptr);
+    void unsubscribe(unsigned long subscription_id);
+    void tick();
 
 private:
-    struct _subscription
+    struct AsyncDelaySubscription
     {
-        unsigned long subscriptionId;
-        unsigned long delayMilliseconds;
-        unsigned long startTimeMilliseconds;
-        bool isRepeat;
+        unsigned long subscription_id;
+        unsigned long delay_milliseconds;
+        unsigned long start_time_milliseconds;
+        bool is_repeat;
         Subscription subscription;
         char name[64];
     };
 
-    static const byte MAX_SUBSCRIPTIONS_COUNT = 200;
-    static constexpr const char* DEFAULT_NAME = "Subscription #";
+    static const byte max_subscriptions_count = 200;
+    static constexpr const char* default_name = "Subscription #";
 
-    _subscription _subscriptions[MAX_SUBSCRIPTIONS_COUNT];
-    byte _subscriptionsCount;
-    unsigned long _lastSubscriptionId = 0;
+    AsyncDelaySubscription subscriptions[max_subscriptions_count];
+    byte subscriptions_count;
+    unsigned long last_subscription_id = 0;
 
-    unsigned long Subscribe(unsigned long delayMilliseconds, Subscription callback, bool isRepeat,const char* name = nullptr);
-    void RemoveAt(byte index);
-    void SendLogs(const char* message);
+    unsigned long subscribe(unsigned long delay_milliseconds, Subscription callback, bool is_repeat,const char* name = nullptr);
+    void remove_at(byte index);
+    void send_logs(const char* message);
 };

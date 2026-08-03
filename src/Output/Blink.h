@@ -11,26 +11,26 @@ enum BlinkState{
 class Blink
 {
 public:
-    Blink(AsyncDelay& asyncDelay,byte pin);
+    Blink(AsyncDelay& async_delay_arg,byte pin_arg);
 
-    void Once(unsigned long onMilliseconds = 100);
-    void Repeat(unsigned long repeatCount = 3,unsigned long onMilliseconds = 200,unsigned long offMilliseconds = 200);
-    void Loop(unsigned long onMilliseconds = 200,unsigned long offMilliseconds = 200);
-    void Stop();
-    void SetState(BlinkState state);
-    BlinkState CurrentState() const { return _currentState; }
+    void once(unsigned long on_milliseconds_arg = 100);
+    void repeat(unsigned long repeat_count = 3,unsigned long on_milliseconds_arg = 200,unsigned long off_milliseconds_arg = 200);
+    void loop(unsigned long on_milliseconds_arg = 200,unsigned long off_milliseconds_arg = 200);
+    void stop();
+    void set_state(BlinkState state);
+    BlinkState current_state() const { return current_state_value; }
 
 private:
-    static void Disable(void* context);
-    static void OnRepeatStateEnded(void* context);
-    static void OnLoopStateEnded(void* context);
+    static void disable(void* context);
+    static void on_repeat_state_ended(void* context);
+    static void on_loop_state_ended(void* context);
 
-    AsyncDelay& _asyncDelay;
-    byte _pin;
-    BlinkState _currentState;
-    unsigned long _onMilliseconds;
-    unsigned long _offMilliseconds;
-    unsigned long _delayEventId = 0;
-    unsigned long _blinkCount = 0;
-    unsigned long _targetCount = 0;
+    AsyncDelay& async_delay;
+    byte pin;
+    BlinkState current_state_value;
+    unsigned long on_milliseconds;
+    unsigned long off_milliseconds;
+    unsigned long delay_event_id = 0;
+    unsigned long blink_count = 0;
+    unsigned long target_count = 0;
 };

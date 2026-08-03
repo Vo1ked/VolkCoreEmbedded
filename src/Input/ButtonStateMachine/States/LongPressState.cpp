@@ -2,38 +2,38 @@
 #include <Input/ButtonStateMachine/States/LongPressState.h>
 
 LongPressState::LongPressState(
-    ButtonStateMachine& buttonStateMachine,
-    unsigned long durationMilliseconds,
-    unsigned long debounceMilliseconds
+    ButtonStateMachine& button_state_machine_arg,
+    unsigned long duration_milliseconds_arg,
+    unsigned long debounce_milliseconds_arg
 
 )
-    : ButtonState(buttonStateMachine),
-      _durationMilliseconds(durationMilliseconds),
-      _debounceMilliseconds(debounceMilliseconds)
+    : ButtonState(button_state_machine_arg),
+      duration_milliseconds(duration_milliseconds_arg),
+      debounce_milliseconds(debounce_milliseconds_arg)
 {
 }
 
-void LongPressState::Tick(unsigned long currentMilliseconds)
+void LongPressState::tick(unsigned long current_milliseconds)
 {
-    unsigned int duration = currentMilliseconds - _data.lastClickStartMilliseconds;
-    if (!_buttonStateMachine.IsPressed() && duration < _debounceMilliseconds)
+    unsigned int duration = current_milliseconds - data.last_click_start_milliseconds;
+    if (!button_state_machine.is_pressed() && duration < debounce_milliseconds)
     {
         return;
     }
 
-    if (!_buttonStateMachine.IsPressed() && duration >= _debounceMilliseconds)
+    if (!button_state_machine.is_pressed() && duration >= debounce_milliseconds)
     {
-        RequestTransition(ButtonEventIds::ShortPress);
+        request_transition(button_event_ids::short_press);
         return;
     }
 
-    if (duration >= _durationMilliseconds)
+    if (duration >= duration_milliseconds)
     {
-        RequestTransition(ButtonEventIds::LongPress);
+        request_transition(button_event_ids::long_press);
     }
 }
 
-const char* LongPressState::GetName() const
+const char* LongPressState::get_name() const
 {
     return "Long Press State";
 }

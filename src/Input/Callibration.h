@@ -7,29 +7,29 @@ class Callibration
 {
 public:
     Callibration(
-        AsyncDelay& asyncDelay,
-        byte pin,
-        uint dimensionsCount,
-        unsigned long reedDelay,
-        bool enableLogs = false
+        AsyncDelay& async_delay_arg,
+        byte pin_arg,
+        uint dimensions_count_arg,
+        unsigned long reed_delay_arg,
+        bool enable_logs = false
     );
 
     using Callback = void (*)(int result);
-    void Calibrate(Callback onEnd = nullptr);
+    void calibrate(Callback on_end = nullptr);
 
-    bool logsEnabled;
+    bool logs_enabled;
 
 private:
-    void ReadData();
-    static void ReadDataStatic(void* context);
-    void WriteLogs(char* message);
+    void read_data();
+    static void read_data_static(void* context);
+    void write_logs(char* message);
 
-    AsyncDelay& _asyncDelay;
+    AsyncDelay& async_delay;
 
-    byte _pin;
-    uint _dimensionsCount;
-    unsigned long _reedDelay;
-    uint _currentRead;
-    int _currentSum;
-    Callback _callback;
+    byte pin;
+    uint dimensions_count;
+    unsigned long reed_delay;
+    uint current_read;
+    int current_sum;
+    Callback callback;
 };

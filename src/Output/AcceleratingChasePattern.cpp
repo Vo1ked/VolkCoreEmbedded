@@ -2,82 +2,82 @@
 
 class AcceleratingChasePattern {
 private:
-    const uint8_t* _pins;
-    uint8_t _count;
-    uint32_t _startInterval;
-    uint32_t _interval;
-    uint32_t _lastUpdateTime = 0; // Внутрішній таймер-секундомір
-    uint8_t _currentState = 0;
-    uint32_t _currentDelay = 0;
-    uint32_t _currentBlinkDelay;
-    uint32_t _totalSecondsPass = 0;
-    uint32_t _timeWhenDivideSpeed;
-    uint32_t _speedDivider;
-    uint8_t _currentIndex = 0;
+    const uint8_t* pins;
+    uint8_t count;
+    uint32_t start_interval;
+    uint32_t interval;
+    uint32_t last_update_time = 0; // Внутрішній таймер-секундомір
+    uint8_t current_state = 0;
+    uint32_t current_delay = 0;
+    uint32_t current_blink_delay;
+    uint32_t total_seconds_pass = 0;
+    uint32_t time_when_divide_speed;
+    uint32_t speed_divider;
+    uint8_t current_index = 0;
 
-    void showAll(){
-        for (uint8_t i = 0; i < _count; i++){
-            digitalWrite(_pins[i], HIGH);
+    void show_all(){
+        for (uint8_t i = 0; i < count; i++){
+            digitalWrite(pins[i], HIGH);
         }
     }
     
-    void hideAll(){
-        for (uint8_t i = 0; i < _count; i++){
-            digitalWrite(_pins[i], LOW);
+    void hide_all(){
+        for (uint8_t i = 0; i < count; i++){
+            digitalWrite(pins[i], LOW);
         }
     }
 
-    void changeDiod(uint8_t nextDiodIndex){
-    digitalWrite(_pins[nextDiodIndex], HIGH);
-    if(nextDiodIndex > 0)
-      digitalWrite(_pins[nextDiodIndex - 1], LOW);
+    void change_diod(uint8_t next_diod_index){
+    digitalWrite(pins[next_diod_index], HIGH);
+    if(next_diod_index > 0)
+      digitalWrite(pins[next_diod_index - 1], LOW);
     else
-      digitalWrite(_pins[_count - 1], LOW);
+      digitalWrite(pins[count - 1], LOW);
     }
 
-    void runState(){
-        switch (_currentState)
+    void run_state(){
+        switch (current_state)
         {
         case 0:
-           { showAll();
-            _currentDelay = _startInterval;
-            _currentState = 1;
+           { show_all();
+            current_delay = start_interval;
+            current_state = 1;
             break;
            }
         case 1:
         {
-            hideAll();
-            _currentDelay = _startInterval;
-            _currentState = 2;
+            hide_all();
+            current_delay = start_interval;
+            current_state = 2;
             break;
         }
         case 2:
         {
-            if (_currentDelay <= 0)
+            if (current_delay <= 0)
             {
-                _currentState = 3;
+                current_state = 3;
                 break;
             }
 
             uint32_t divider = 1;
-            if (_currentDelay <= _timeWhenDivideSpeed)
+            if (current_delay <= time_when_divide_speed)
             {
-                divider = _speedDivider;
+                divider = speed_divider;
             }
 
-            changeDiod(_currentIndex);
-            _currentIndex++;
-            if (_currentIndex >= _count)
+            change_diod(current_index);
+            current_index++;
+            if (current_index >= count)
             {
-                _currentIndex = 0;
-                _currentDelay -= _interval / divider;
+                current_index = 0;
+                current_delay -= interval / divider;
             }
             break;
         }
         case 3:
             {
-            _currentDelay = _startInterval;
-            _currentState = 0;
+            current_delay = start_interval;
+            current_state = 0;
             break;
             }
         default:
@@ -85,27 +85,26 @@ private:
         }
     }
 public:
-    AcceleratingChasePattern(const uint8_t* pins, uint8_t count,
-        uint32_t startInterval, uint32_t interval, 
-        uint32_t timeWhenDivideSpeed = 150,uint32_t speedDivider = 10): 
-    _pins(pins), _count(count),
-    _startInterval(startInterval),  _currentBlinkDelay(startInterval),
-     _interval(interval), _timeWhenDivideSpeed(timeWhenDivideSpeed), _speedDivider(speedDivider){}
+    AcceleratingChasePattern(const uint8_t* pins_arg, uint8_t count_arg,
+        uint32_t start_interval_arg, uint32_t interval_arg, 
+        uint32_t time_when_divide_speed_arg = 150,uint32_t speed_divider_arg = 10): 
+    pins(pins_arg), count(count_arg),
+    start_interval(start_interval_arg),  current_blink_delay(start_interval_arg),
+     interval(interval_arg), time_when_divide_speed(time_when_divide_speed_arg), speed_divider(speed_divider_arg){}
 
     void init() {
-        for (uint8_t i = 0; i < _count; i++) {
-            pinMode(_pins[i], OUTPUT);
-            digitalWrite(_pins[i], LOW);
+        for (uint8_t i = 0; i < count; i++) {
+            pinMode(pins[i], OUTPUT);
+            digitalWrite(pins[i], LOW);
         }
     }
 
     void tick(){
-        _totalSecondsPass += millis();
-        if (_totalSecondsPass >= _currentDelay)
+        total_seconds_pass += millis();
+        if (total_seconds_pass >= current_delay)
         {
-            runState();
-            _totalSecondsPass = 0;
+            run_state();
+            total_seconds_pass = 0;
         }
     }
 };
-

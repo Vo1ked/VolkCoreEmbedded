@@ -5,8 +5,8 @@
 class StartPressState final : public ButtonState
 {
 public:
-    explicit StartPressState(ButtonStateMachine& buttonStateMachine);
+    explicit StartPressState(ButtonStateMachine& button_state_machine_arg);
 
-    void Enter() override;
-    const char* GetName() const override;
+    void enter() override;
+    const char* get_name() const override;
 };

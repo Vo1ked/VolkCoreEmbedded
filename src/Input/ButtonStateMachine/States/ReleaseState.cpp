@@ -1,16 +1,16 @@
 #include <Input/ButtonStateMachine/States/ReleaseState.h>
 
-ReleaseState::ReleaseState(ButtonStateMachine& buttonStateMachine)
-    : ButtonState(buttonStateMachine)
+ReleaseState::ReleaseState(ButtonStateMachine& button_state_machine_arg)
+    : ButtonState(button_state_machine_arg)
 {
 }
 
-void ReleaseState::Enter()
+void ReleaseState::enter()
 {
-    RequestTransition(ButtonEventIds::Completed);
+    request_transition(button_event_ids::completed);
 }
 
-const char* ReleaseState::GetName() const
+const char* ReleaseState::get_name() const
 {
     return "Release State";
 }

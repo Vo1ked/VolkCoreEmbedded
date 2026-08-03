@@ -10,21 +10,21 @@ class ButtonStateMachine;
 class ButtonConfig
 {
 public:
-    ButtonConfig(ButtonSubscription subscription);
+    ButtonConfig(ButtonSubscription subscription_arg);
 
     virtual ~ButtonConfig();
 
     ButtonConfig(const ButtonConfig&) = delete;
     ButtonConfig& operator=(const ButtonConfig&) = delete;
 
-    virtual ButtonStateGraph CreateStateGraph(
-        ButtonStateMachine& buttonStateMachine
+    virtual ButtonStateGraph create_state_graph(
+        ButtonStateMachine& button_state_machine
     ) const = 0;
 
-    virtual ButtonStateId GetStartStateId() const = 0;
+    virtual ButtonStateId get_start_state_id() const = 0;
 
-    ButtonSubscription GetSubscription() const { return _subscription;};
+    ButtonSubscription get_subscription() const { return subscription;};
 
 private:
-    ButtonSubscription _subscription;
+    ButtonSubscription subscription;
 };

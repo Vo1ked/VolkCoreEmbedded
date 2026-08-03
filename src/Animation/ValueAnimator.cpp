@@ -1,108 +1,108 @@
 #include <Animation/ValueAnimator.h>
 
-ValueAnimator::ValueAnimator(AsyncDelay& asyncDelay)
-    : _asyncDelay(asyncDelay)
+ValueAnimator::ValueAnimator(AsyncDelay& async_delay_arg)
+    : async_delay(async_delay_arg)
 {
 }
 
 ValueAnimator::~ValueAnimator()
 {
-    Stop();
+    stop();
 }
 
-unsigned long ValueAnimator::Animate(
-    float startValue,
-    float targetValue,
-    unsigned long durationMilliseconds,
-    EaseType curve,
-    ValueSubscription onChange)
+unsigned long ValueAnimator::animate(
+    float start_value_arg,
+    float target_value_arg,
+    unsigned long duration_milliseconds_arg,
+    EaseType curve_arg,
+    ValueSubscription on_change_arg)
 {
-    Stop();
+    stop();
 
-    if (onChange.callback == nullptr)
+    if (on_change_arg.callback == nullptr)
     {
         return 0;
     }
 
-    _onChange = onChange;
-    _startValue = startValue;
-    _targetValue = targetValue;
-    _durationMilliseconds = durationMilliseconds;
-    _curve = curve;
+    on_change = on_change_arg;
+    start_value = start_value_arg;
+    target_value = target_value_arg;
+    duration_milliseconds = duration_milliseconds_arg;
+    curve = curve_arg;
 
-    if (_durationMilliseconds == 0 || _startValue == _targetValue)
+    if (duration_milliseconds == 0 || start_value == target_value)
     {
-        NotifyValue(_targetValue);
+        notify_value(target_value);
         return 0;
     }
 
-    _startTimeMilliseconds = millis();
-    _animationSubscriptionId = _asyncDelay.Every(
-        UPDATE_INTERVAL_MILLISECONDS,
-        {this,OnAnimationTick},
+    start_time_milliseconds = millis();
+    animation_subscription_id = async_delay.every(
+        update_interval_milliseconds,
+        {this,on_animation_tick},
         "Value Animator");
 
-    if (_animationSubscriptionId == 0)
+    if (animation_subscription_id == 0)
     {
         return 0;
     }
 
-    _isAnimating = true;
-    NotifyValue(_startValue);
+    is_animating_flag = true;
+    notify_value(start_value);
 
-    return _animationSubscriptionId;
+    return animation_subscription_id;
 }
 
-void ValueAnimator::Stop()
+void ValueAnimator::stop()
 {
-    if (!_isAnimating)
+    if (!is_animating_flag)
     {
         return;
     }
 
-    _asyncDelay.Unsubscribe(_animationSubscriptionId);
-    _animationSubscriptionId = 0;
-    _isAnimating = false;
+    async_delay.unsubscribe(animation_subscription_id);
+    animation_subscription_id = 0;
+    is_animating_flag = false;
 }
 
-bool ValueAnimator::IsAnimating() const
+bool ValueAnimator::is_animating() const
 {
-    return _isAnimating;
+    return is_animating_flag;
 }
 
-void ValueAnimator::OnAnimationTick(void* context)
+void ValueAnimator::on_animation_tick(void* context)
 {
     ValueAnimator* instance = static_cast<ValueAnimator*>(context);
-    instance->UpdateValue();
+    instance->update_value();
 }
 
-void ValueAnimator::UpdateValue()
+void ValueAnimator::update_value()
 {
-    const unsigned long elapsedMilliseconds =
-        millis() - _startTimeMilliseconds;
+    const unsigned long elapsed_milliseconds =
+        millis() - start_time_milliseconds;
 
-    if (elapsedMilliseconds >= _durationMilliseconds)
+    if (elapsed_milliseconds >= duration_milliseconds)
     {
-        _asyncDelay.Unsubscribe(_animationSubscriptionId);
-        _animationSubscriptionId = 0;
-        _isAnimating = false;
-        NotifyValue(_targetValue);
+        async_delay.unsubscribe(animation_subscription_id);
+        animation_subscription_id = 0;
+        is_animating_flag = false;
+        notify_value(target_value);
         return;
     }
 
-    const double normalizedTime =
-        static_cast<double>(elapsedMilliseconds) /
-        static_cast<double>(_durationMilliseconds);
+    const double normalized_time =
+        static_cast<double>(elapsed_milliseconds) /
+        static_cast<double>(duration_milliseconds);
 
-    const double easedTime = Ease::GetEase(normalizedTime, _curve);
-    const float currentValue =
-        _startValue +
-        (_targetValue - _startValue) * static_cast<float>(easedTime);
+    const double eased_time = Ease::get_ease(normalized_time, curve);
+    const float current_value =
+        start_value +
+        (target_value - start_value) * static_cast<float>(eased_time);
 
-    NotifyValue(currentValue);
+    notify_value(current_value);
 }
 
-void ValueAnimator::NotifyValue(float value) const
+void ValueAnimator::notify_value(float value) const
 {
-    _onChange.callback(_onChange.context, value);
+    on_change.callback(on_change.context, value);
 }

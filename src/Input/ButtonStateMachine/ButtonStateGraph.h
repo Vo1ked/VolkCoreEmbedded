@@ -13,7 +13,7 @@ class ButtonStateMachine;
 class ButtonStateGraph
 {
 public:
-    explicit ButtonStateGraph(ButtonStateMachine& buttonStateMachine);
+    explicit ButtonStateGraph(ButtonStateMachine& button_state_machine_arg);
     ~ButtonStateGraph();
 
     ButtonStateGraph(const ButtonStateGraph&) = delete;
@@ -22,36 +22,36 @@ public:
     ButtonStateGraph& operator=(ButtonStateGraph&& other) = delete;
 
     template<typename StateType, typename... ArgumentTypes>
-    ButtonStateId AddState(ArgumentTypes&&... arguments)
+    ButtonStateId add_state(ArgumentTypes&&... arguments)
     {
         static_assert(
             std::is_base_of<ButtonState, StateType>::value,
             "StateType must inherit from ButtonState"
         );
 
-        if (_nextStateId == InvalidButtonStateId)
+        if (next_state_id == invalid_button_state_id)
         {
-            return InvalidButtonStateId;
+            return invalid_button_state_id;
         }
 
-        const ButtonStateId stateId = _nextStateId;
-        ++_nextStateId;
+        const ButtonStateId state_id = next_state_id;
+        ++next_state_id;
 
-        StateEntry stateEntry;
-        stateEntry.stateId = stateId;
-        stateEntry.state = std::make_unique<StateType>(
-            _buttonStateMachine,
+        StateEntry state_entry;
+        state_entry.state_id = state_id;
+        state_entry.state = std::make_unique<StateType>(
+            button_state_machine,
             std::forward<ArgumentTypes>(arguments)...
         );
 
-        _stateEntries.push_back(std::move(stateEntry));
-        return stateId;
+        state_entries.push_back(std::move(state_entry));
+        return state_id;
     }
 
-    bool AddTransition(
-        ButtonStateId sourceStateId,
-        ButtonEventId eventId,
-        ButtonStateId targetStateId
+    bool add_transition(
+        ButtonStateId source_state_id,
+        ButtonEventId event_id,
+        ButtonStateId target_state_id
     );
 
 private:
@@ -60,21 +60,21 @@ private:
     struct StateEntry
     {
     public:
-        ButtonStateId stateId = InvalidButtonStateId;
+        ButtonStateId state_id = invalid_button_state_id;
         std::unique_ptr<ButtonState> state;
     };
 
-    bool BelongsTo(const ButtonStateMachine& buttonStateMachine) const;
-    bool ContainsState(ButtonStateId stateId) const;
-    bool TryGetTargetStateId(
-        ButtonStateId sourceStateId,
-        ButtonEventId eventId,
-        ButtonStateId& targetStateId
+    bool belongs_to(const ButtonStateMachine& button_state_machine_arg) const;
+    bool contains_state(ButtonStateId state_id) const;
+    bool try_get_target_state_id(
+        ButtonStateId source_state_id,
+        ButtonEventId event_id,
+        ButtonStateId& target_state_id
     ) const;
-    ButtonState* FindState(ButtonStateId stateId) const;
+    ButtonState* find_state(ButtonStateId state_id) const;
 
-    ButtonStateMachine& _buttonStateMachine;
-    ButtonStateId _nextStateId = 0;
-    std::vector<StateEntry> _stateEntries;
-    std::vector<ButtonStateTransition> _transitions;
+    ButtonStateMachine& button_state_machine;
+    ButtonStateId next_state_id = 0;
+    std::vector<StateEntry> state_entries;
+    std::vector<ButtonStateTransition> transitions;
 };

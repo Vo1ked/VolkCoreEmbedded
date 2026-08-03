@@ -3,72 +3,72 @@
 
 namespace
 {
-    constexpr double Pi = 3.14159265358979323846;
+    constexpr double s_pi = 3.14159265358979323846;
 }
 
-double Ease::GetEase(double input, EaseType curve)
+double Ease::get_ease(double input, EaseType curve)
 {
-    const double normalizedInput = ClampInput(input);
+    const double normalized_input = clamp_input(input);
 
     switch (curve)
     {
         case EaseType::Linear:
-            return normalizedInput;
+            return normalized_input;
 
         case EaseType::SineIn:
-            return 1.0 - std::cos((normalizedInput * Pi) / 2.0);
+            return 1.0 - std::cos((normalized_input * s_pi) / 2.0);
 
         case EaseType::SineOut:
-            return std::sin((normalizedInput * Pi) / 2.0);
+            return std::sin((normalized_input * s_pi) / 2.0);
 
         case EaseType::SineInOut:
-            return -(std::cos(Pi * normalizedInput) - 1.0) / 2.0;
+            return -(std::cos(s_pi * normalized_input) - 1.0) / 2.0;
 
         case EaseType::QuadraticIn:
-            return normalizedInput * normalizedInput;
+            return normalized_input * normalized_input;
 
         case EaseType::QuadraticOut:
         {
-            const double invertedInput = 1.0 - normalizedInput;
-            return 1.0 - (invertedInput * invertedInput);
+            const double inverted_input = 1.0 - normalized_input;
+            return 1.0 - (inverted_input * inverted_input);
         }
 
         case EaseType::QuadraticInOut:
-            if (normalizedInput < 0.5)
+            if (normalized_input < 0.5)
             {
-                return 2.0 * normalizedInput * normalizedInput;
+                return 2.0 * normalized_input * normalized_input;
             }
             else
             {
-                const double invertedInput = -2.0 * normalizedInput + 2.0;
-                return 1.0 - ((invertedInput * invertedInput) / 2.0);
+                const double inverted_input = -2.0 * normalized_input + 2.0;
+                return 1.0 - ((inverted_input * inverted_input) / 2.0);
             }
 
         case EaseType::CubicIn:
-            return normalizedInput * normalizedInput * normalizedInput;
+            return normalized_input * normalized_input * normalized_input;
 
         case EaseType::CubicOut:
         {
-            const double invertedInput = 1.0 - normalizedInput;
-            return 1.0 - (invertedInput * invertedInput * invertedInput);
+            const double inverted_input = 1.0 - normalized_input;
+            return 1.0 - (inverted_input * inverted_input * inverted_input);
         }
 
         case EaseType::CubicInOut:
-            if (normalizedInput < 0.5)
+            if (normalized_input < 0.5)
             {
-                return 4.0 * normalizedInput * normalizedInput * normalizedInput;
+                return 4.0 * normalized_input * normalized_input * normalized_input;
             }
             else
             {
-                const double invertedInput = -2.0 * normalizedInput + 2.0;
-                return 1.0 - ((invertedInput * invertedInput * invertedInput) / 2.0);
+                const double inverted_input = -2.0 * normalized_input + 2.0;
+                return 1.0 - ((inverted_input * inverted_input * inverted_input) / 2.0);
             }
     }
 
-    return normalizedInput;
+    return normalized_input;
 }
 
-double Ease::ClampInput(double input)
+double Ease::clamp_input(double input)
 {
     if (input < 0.0)
     {

@@ -6,13 +6,13 @@ class HoldState final : public ButtonState
 {
 public:
     explicit HoldState(
-        ButtonStateMachine& buttonStateMachine,
-        unsigned long debounceMilliseconds = 20
+        ButtonStateMachine& button_state_machine_arg,
+        unsigned long debounce_milliseconds_arg = 20
     );
 
-    void Tick(unsigned long currentMilliseconds) override;
-    const char* GetName() const override;
+    void tick(unsigned long current_milliseconds) override;
+    const char* get_name() const override;
 
 private:
-    unsigned long _debounceMilliseconds;
+    unsigned long debounce_milliseconds;
 };

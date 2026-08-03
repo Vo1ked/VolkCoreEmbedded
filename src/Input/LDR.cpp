@@ -1,45 +1,45 @@
 #include <Input/LDR.h>
 
-LDR::LDR(AsyncDelay& timer,byte pin,unsigned long checkDelay, byte analogReadResolution,adc_attenuation_t analogSetPinAttenuation)
-:_asyncDelay(timer),_pin(pin),_checkDelay(checkDelay),_analogReadResolution(analogReadResolution),_adc_attenuation_t(analogSetPinAttenuation){};
+Ldr::Ldr(AsyncDelay& timer,byte pin_arg,unsigned long check_delay_arg, byte analog_read_resolution_arg,adc_attenuation_t analog_set_pin_attenuation_arg)
+:async_delay(timer),pin(pin_arg),check_delay(check_delay_arg),analog_read_resolution(analog_read_resolution_arg),adc_attenuation(analog_set_pin_attenuation_arg){};
 
-void LDR::Start(ValueSubscription subscription){
-    _callback = subscription;
-    _subcriptionId = _asyncDelay.Every(_checkDelay,{this, OnValueChanged},"LDR Value read");
-    analogReadResolution(_analogReadResolution);
-    analogSetPinAttenuation(_pin,_adc_attenuation_t);
+void Ldr::start(ValueSubscription subscription){
+    callback = subscription;
+    subcription_id = async_delay.every(check_delay,{this, on_value_changed},"LDR Value read");
+    analogReadResolution(analog_read_resolution);
+    analogSetPinAttenuation(pin,adc_attenuation);
 }
 
-void LDR::Stop(){
-    _asyncDelay.Unsubscribe(_subcriptionId);
+void Ldr::stop(){
+    async_delay.unsubscribe(subcription_id);
 }
 
-void LDR::SetAnalogReadResolution(byte resolution){
-    _analogReadResolution = resolution;
-    analogReadResolution(_analogReadResolution);
+void Ldr::set_analog_read_resolution(byte resolution){
+    analog_read_resolution = resolution;
+    analogReadResolution(analog_read_resolution);
 }
 
-void LDR::SetAttenuation(adc_attenuation_t attenuation){
-    _adc_attenuation_t = attenuation;
-    analogSetPinAttenuation(_pin,_adc_attenuation_t);
+void Ldr::set_attenuation(adc_attenuation_t attenuation){
+    adc_attenuation = attenuation;
+    analogSetPinAttenuation(pin,adc_attenuation);
 }
 
 
-void LDR::OnValueChanged(void* context)
+void Ldr::on_value_changed(void* context)
 {
     if (context == nullptr)
     {
         return;
     }
 
-    LDR* instance = static_cast<LDR*>(context);
-    float rawValue = analogRead(instance->_pin);
+    Ldr* instance = static_cast<Ldr*>(context);
+    float raw_value = analogRead(instance->pin);
 
-    if (instance->_callback.callback != nullptr)
+    if (instance->callback.callback != nullptr)
     {
-        instance->_callback.callback(
-            instance->_callback.context,
-            rawValue
+        instance->callback.callback(
+            instance->callback.context,
+            raw_value
         );
     }
 }

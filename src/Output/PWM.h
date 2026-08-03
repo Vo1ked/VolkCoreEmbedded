@@ -2,20 +2,19 @@
 
 #include <Arduino.h>
 
-class PWM
+class Pwm
 {
 public:
-    struct PWMData{
+    struct PwmData{
         public:
-        byte Chanel = 0;
-        unsigned int FREQ = 1000;
-        unsigned int RES = 8;
+        byte chanel = 0;
+        unsigned int freq = 1000;
+        unsigned int res = 8;
     };
-    PWM(byte Pin,PWMData data = {0,1000,8});
-    void SetLevel(byte level);
+    Pwm(byte pin,PwmData data_arg = {0,1000,8});
+    void set_level(byte level);
     
 private:
-PWMData _data;
+PwmData data;
     
 };
-

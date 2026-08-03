@@ -8,35 +8,35 @@
 class ValueAnimator final
 {
 public:
-    ValueAnimator(AsyncDelay& asyncDelay);
+    ValueAnimator(AsyncDelay& async_delay_arg);
     ~ValueAnimator();
 
 
-    unsigned long Animate(
-        float startValue,
-        float targetValue,
-        unsigned long durationMilliseconds,
-        EaseType curve,
-        ValueSubscription onChange);
+    unsigned long animate(
+        float start_value_arg,
+        float target_value_arg,
+        unsigned long duration_milliseconds_arg,
+        EaseType curve_arg,
+        ValueSubscription on_change_arg);
 
-    void Stop();
-    bool IsAnimating() const;
-
-private:
-    static constexpr unsigned long UPDATE_INTERVAL_MILLISECONDS = 16;
-
-    static void OnAnimationTick(void* context);
-    void UpdateValue();
-    void NotifyValue(float value) const;
+    void stop();
+    bool is_animating() const;
 
 private:
-    AsyncDelay& _asyncDelay;
-    ValueSubscription _onChange;
-    float _startValue = 0.0f;
-    float _targetValue = 0.0f;
-    unsigned long _durationMilliseconds = 0;
-    unsigned long _startTimeMilliseconds = 0;
-    unsigned long _animationSubscriptionId = 0;
-    EaseType _curve = EaseType::Linear;
-    bool _isAnimating = false;
+    static constexpr unsigned long update_interval_milliseconds = 16;
+
+    static void on_animation_tick(void* context);
+    void update_value();
+    void notify_value(float value) const;
+
+private:
+    AsyncDelay& async_delay;
+    ValueSubscription on_change;
+    float start_value = 0.0f;
+    float target_value = 0.0f;
+    unsigned long duration_milliseconds = 0;
+    unsigned long start_time_milliseconds = 0;
+    unsigned long animation_subscription_id = 0;
+    EaseType curve = EaseType::Linear;
+    bool is_animating_flag = false;
 };

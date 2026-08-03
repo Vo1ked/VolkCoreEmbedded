@@ -1,108 +1,108 @@
 #include <Output/Blink.h>
 
 
-Blink::Blink(AsyncDelay& asyncDelay, byte pin)
-    : _asyncDelay(asyncDelay),_pin(pin){
-        pinMode(_pin, OUTPUT);
+Blink::Blink(AsyncDelay& async_delay_arg, byte pin_arg)
+    : async_delay(async_delay_arg),pin(pin_arg){
+        pinMode(pin, OUTPUT);
 }
 
-void Blink::Once(unsigned long onMilliseconds){
-    SetState(BlinkState::enabled);
-    _delayEventId = _asyncDelay.Once(onMilliseconds,{this,Disable});
+void Blink::once(unsigned long on_milliseconds_arg){
+    set_state(BlinkState::enabled);
+    delay_event_id = async_delay.once(on_milliseconds_arg,{this,disable});
 }
 
-void Blink::Repeat(unsigned long repeatCount,unsigned long onMilliseconds,unsigned long offMilliseconds){
-   if (_delayEventId > 0){
-       Stop();
+void Blink::repeat(unsigned long repeat_count,unsigned long on_milliseconds_arg,unsigned long off_milliseconds_arg){
+   if (delay_event_id > 0){
+       stop();
    }
 
-    _onMilliseconds = onMilliseconds;
-    _offMilliseconds = offMilliseconds;
-    _targetCount = repeatCount;
-    SetState(BlinkState::enabled);
+    on_milliseconds = on_milliseconds_arg;
+    off_milliseconds = off_milliseconds_arg;
+    target_count = repeat_count;
+    set_state(BlinkState::enabled);
 
-    _delayEventId = _asyncDelay.Once(
-        _onMilliseconds,
-        {this,OnRepeatStateEnded},
+    delay_event_id = async_delay.once(
+        on_milliseconds,
+        {this,on_repeat_state_ended},
         "Repeat Blink On");
 }
 
-void Blink::Loop(unsigned long onMilliseconds,unsigned long offMilliseconds)   {
-    if (_delayEventId > 0){
-        Stop();
+void Blink::loop(unsigned long on_milliseconds_arg,unsigned long off_milliseconds_arg)   {
+    if (delay_event_id > 0){
+        stop();
     }
 
-    _onMilliseconds = onMilliseconds;
-    _offMilliseconds = offMilliseconds;
-    _currentState = BlinkState::enabled;
-    SetState(_currentState);
+    on_milliseconds = on_milliseconds_arg;
+    off_milliseconds = off_milliseconds_arg;
+    current_state_value = BlinkState::enabled;
+    set_state(current_state_value);
     
-    _delayEventId = _asyncDelay.Once(
-        _onMilliseconds,
-        {this,OnLoopStateEnded},
+    delay_event_id = async_delay.once(
+        on_milliseconds,
+        {this,on_loop_state_ended},
         "Loop Blink On");
 }
 
-void Blink::Stop(){
-    _asyncDelay.Unsubscribe(_delayEventId);
-    _delayEventId = 0;
-    _blinkCount = 0;
+void Blink::stop(){
+    async_delay.unsubscribe(delay_event_id);
+    delay_event_id = 0;
+    blink_count = 0;
 }
 
-void Disable(void* context){
+void Blink::disable(void* context){
     Blink* instance = static_cast<Blink*>(context);
-    instance->Stop();
+    instance->stop();
 }
 
-void Blink::OnLoopStateEnded(void* context){
+void Blink::on_loop_state_ended(void* context){
     Blink* instance = static_cast<Blink*>(context);
-    if (instance->_currentState == BlinkState::enabled){
-        instance->_currentState = BlinkState::disabled;
-        instance->SetState(instance->_currentState);
-        instance->_delayEventId = instance->_asyncDelay.Once(
-        instance->_offMilliseconds,
-        {instance,OnLoopStateEnded},
+    if (instance->current_state_value == BlinkState::enabled){
+        instance->current_state_value = BlinkState::disabled;
+        instance->set_state(instance->current_state_value);
+        instance->delay_event_id = instance->async_delay.once(
+        instance->off_milliseconds,
+        {instance,on_loop_state_ended},
         "Loop Blink Off");
     }
     else{
-        instance->_currentState = BlinkState::enabled;
-        instance->SetState(instance->_currentState);
-                instance->_delayEventId = instance->_asyncDelay.Once(
-        instance->_onMilliseconds,
-        {instance,OnLoopStateEnded},
+        instance->current_state_value = BlinkState::enabled;
+        instance->set_state(instance->current_state_value);
+                instance->delay_event_id = instance->async_delay.once(
+        instance->on_milliseconds,
+        {instance,on_loop_state_ended},
         "Loop Blink On");
     }
 }
 
-void Blink::OnRepeatStateEnded(void* context){
+void Blink::on_repeat_state_ended(void* context){
     Blink* instance = static_cast<Blink*>(context);
-    if (instance->_blinkCount >= instance->_targetCount)
+    if (instance->blink_count >= instance->target_count)
     {
-        instance->Stop();
+        instance->stop();
         return;
     }
     
 
-    if (instance->_currentState == BlinkState::enabled){
-        instance->_currentState = BlinkState::disabled;
-        instance->SetState(instance->_currentState);
-        instance->_blinkCount++;
-        instance->_delayEventId = instance->_asyncDelay.Once(
-        instance->_offMilliseconds,
-        {instance,OnRepeatStateEnded},
+    if (instance->current_state_value == BlinkState::enabled){
+        instance->current_state_value = BlinkState::disabled;
+        instance->set_state(instance->current_state_value);
+        instance->blink_count++;
+        instance->delay_event_id = instance->async_delay.once(
+        instance->off_milliseconds,
+        {instance,on_repeat_state_ended},
         "Repeat Blink Off");
     }
     else{
-        instance->_currentState = BlinkState::enabled;
-        instance->SetState(instance->_currentState);
-                instance->_delayEventId = instance->_asyncDelay.Once(
-        instance->_onMilliseconds,
-        {instance,OnRepeatStateEnded},
+        instance->current_state_value = BlinkState::enabled;
+        instance->set_state(instance->current_state_value);
+                instance->delay_event_id = instance->async_delay.once(
+        instance->on_milliseconds,
+        {instance,on_repeat_state_ended},
         "Repeat Blink On");
     }
 }
 
-void Blink::SetState(BlinkState state){
-    _currentState = state;
-    digitalWrite(_pin, _currentState == BlinkState::enabled ? HIGH : LOW);
+void Blink::set_state(BlinkState state){
+    current_state_value = state;
+    digitalWrite(pin, current_state_value == BlinkState::enabled ? HIGH : LOW);
 }

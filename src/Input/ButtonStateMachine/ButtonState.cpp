@@ -1,46 +1,46 @@
 #include <Input/ButtonStateMachine/ButtonState.h>
 #include <Input/ButtonStateMachine/ButtonStateMachine.h>
 
-ButtonState::ButtonState(ButtonStateMachine& buttonStateMachine)
-    : _buttonStateMachine(buttonStateMachine),
-      _data(buttonStateMachine.GetLocalData())
+ButtonState::ButtonState(ButtonStateMachine& button_state_machine_arg)
+    : button_state_machine(button_state_machine_arg),
+      data(button_state_machine_arg.get_local_data())
 {
 }
 
 ButtonState::~ButtonState() = default;
 
-void ButtonState::Enter()
+void ButtonState::enter()
 {
 }
 
-void ButtonState::Exit()
+void ButtonState::exit()
 {
-    if (_isExitInProgress)
+    if (is_exit_in_progress)
     {
         return;
     }
 
-    _isExitInProgress = true;
-    _canBeDisposed = true;
+    is_exit_in_progress = true;
+    can_be_disposed_flag = true;
 }
 
-void ButtonState::Tick(unsigned long currentMilliseconds)
+void ButtonState::tick(unsigned long current_milliseconds)
 {
-    static_cast<void>(currentMilliseconds);
+    static_cast<void>(current_milliseconds);
 }
 
-bool ButtonState::CanBeDisposed() const
+bool ButtonState::can_be_disposed() const
 {
-    return _canBeDisposed;
+    return can_be_disposed_flag;
 }
 
-void ButtonState::RequestTransition(ButtonEventId eventId)
+void ButtonState::request_transition(ButtonEventId event_id)
 {
-    _buttonStateMachine.RequestTransition(eventId);
+    button_state_machine.request_transition(event_id);
 }
 
-void ButtonState::PrepareForEnter()
+void ButtonState::prepare_for_enter()
 {
-    _isExitInProgress = false;
-    _canBeDisposed = false;
+    is_exit_in_progress = false;
+    can_be_disposed_flag = false;
 }

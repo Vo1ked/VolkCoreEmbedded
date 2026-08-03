@@ -8,26 +8,26 @@ class ButtonStateMachine;
 class ButtonState
 {
 public:
-    explicit ButtonState(ButtonStateMachine& buttonStateMachine);
+    explicit ButtonState(ButtonStateMachine& button_state_machine_arg);
     virtual ~ButtonState();
 
-    virtual void Enter();
-    virtual void Exit();
-    virtual void Tick(unsigned long currentMilliseconds);
-    virtual const char* GetName() const = 0;
+    virtual void enter();
+    virtual void exit();
+    virtual void tick(unsigned long current_milliseconds);
+    virtual const char* get_name() const = 0;
 
-    bool CanBeDisposed() const;
+    bool can_be_disposed() const;
 
 protected:
-    void RequestTransition(ButtonEventId eventId);
+    void request_transition(ButtonEventId event_id);
 
-    ButtonStateMachine& _buttonStateMachine;
-    ButtonLocalData& _data;
-    bool _isExitInProgress = false;
-    bool _canBeDisposed = false;
+    ButtonStateMachine& button_state_machine;
+    ButtonLocalData& data;
+    bool is_exit_in_progress = false;
+    bool can_be_disposed_flag = false;
 
 private:
     friend class ButtonStateMachine;
 
-    void PrepareForEnter();
+    void prepare_for_enter();
 };

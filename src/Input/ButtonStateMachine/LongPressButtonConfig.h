@@ -5,14 +5,14 @@
 class LongPressButtonConfig final : public ButtonConfig
 {
 public:
-    LongPressButtonConfig(ButtonSubscription subscription);
+    LongPressButtonConfig(ButtonSubscription subscription_arg);
 
-    ButtonStateGraph CreateStateGraph(
-        ButtonStateMachine& buttonStateMachine
+    ButtonStateGraph create_state_graph(
+        ButtonStateMachine& button_state_machine
     ) const override;
 
-    ButtonStateId GetStartStateId() const override;
+    ButtonStateId get_start_state_id() const override;
 
-    unsigned long debounceMilliseconds = 20;
-    unsigned long longPressDuration = 2000;
+    unsigned long debounce_milliseconds = 20;
+    unsigned long long_press_duration = 2000;
 };

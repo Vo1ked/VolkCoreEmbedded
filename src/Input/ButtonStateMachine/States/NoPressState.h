@@ -5,8 +5,8 @@
 class NoPressState final : public ButtonState
 {
 public:
-    explicit NoPressState(ButtonStateMachine& buttonStateMachine);
+    explicit NoPressState(ButtonStateMachine& button_state_machine_arg);
 
-    void Tick(unsigned long currentMilliseconds) override;
-    const char* GetName() const override;
+    void tick(unsigned long current_milliseconds) override;
+    const char* get_name() const override;
 };

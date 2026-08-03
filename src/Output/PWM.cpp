@@ -1,13 +1,13 @@
 #include <Output/PWM.h>
 
 
-PWM::PWM(byte pin,PWMData data):_data(data){
+Pwm::Pwm(byte pin,PwmData data_arg):data(data_arg){
     
-    ledcSetup(_data.Chanel, _data.FREQ, _data.RES);
-    ledcAttachPin(pin, _data.Chanel);
-    ledcWrite(_data.Chanel,0);
+    ledcSetup(data.chanel, data.freq, data.res);
+    ledcAttachPin(pin, data.chanel);
+    ledcWrite(data.chanel,0);
 }
 
-void PWM::SetLevel(byte level){
-    ledcWrite(_data.Chanel,level);
+void Pwm::set_level(byte level){
+    ledcWrite(data.chanel,level);
 }

@@ -8,69 +8,69 @@
 #include <Input/ButtonStateMachine/States/StartPressState.h>
 #include <Input/ButtonStateMachine/States/HoldState.h>
 
-namespace LongPressButtonStateIds
+namespace long_press_button_state_ids
 {
-    inline constexpr ButtonStateId NoPress = 0;
-    inline constexpr ButtonStateId StartPress = 1;
-    inline constexpr ButtonStateId LongPress = 2;
-    inline constexpr ButtonStateId Hold = 3;
-    inline constexpr ButtonStateId Release = 4;
+    inline constexpr ButtonStateId no_press = 0;
+    inline constexpr ButtonStateId start_press = 1;
+    inline constexpr ButtonStateId long_press = 2;
+    inline constexpr ButtonStateId hold = 3;
+    inline constexpr ButtonStateId release = 4;
 }
 
-LongPressButtonConfig::LongPressButtonConfig(ButtonSubscription subscription)
-    : ButtonConfig(subscription)
+LongPressButtonConfig::LongPressButtonConfig(ButtonSubscription subscription_arg)
+    : ButtonConfig(subscription_arg)
 {
 }
 
-ButtonStateGraph LongPressButtonConfig::CreateStateGraph(
-    ButtonStateMachine& buttonStateMachine
+ButtonStateGraph LongPressButtonConfig::create_state_graph(
+    ButtonStateMachine& button_state_machine
 ) const
 {
-    ButtonStateGraph stateGraph(buttonStateMachine);
+    ButtonStateGraph state_graph(button_state_machine);
 
-    const ButtonStateId noPressStateId = stateGraph.AddState<NoPressState>();
-    const ButtonStateId startPressStateId = stateGraph.AddState<StartPressState>();
-    const ButtonStateId longPressStateId = stateGraph.AddState<LongPressState>(longPressDuration,debounceMilliseconds);
-    const ButtonStateId holdStateId = stateGraph.AddState<HoldState>(debounceMilliseconds);
-    const ButtonStateId releaseStateId = stateGraph.AddState<ReleaseState>();
+    const ButtonStateId no_press_state_id = state_graph.add_state<NoPressState>();
+    const ButtonStateId start_press_state_id = state_graph.add_state<StartPressState>();
+    const ButtonStateId long_press_state_id = state_graph.add_state<LongPressState>(long_press_duration,debounce_milliseconds);
+    const ButtonStateId hold_state_id = state_graph.add_state<HoldState>(debounce_milliseconds);
+    const ButtonStateId release_state_id = state_graph.add_state<ReleaseState>();
 
-    stateGraph.AddTransition(
-        noPressStateId,
-        ButtonEventIds::Pressed,
-        startPressStateId
+    state_graph.add_transition(
+        no_press_state_id,
+        button_event_ids::pressed,
+        start_press_state_id
     );
-    stateGraph.AddTransition(
-        startPressStateId,
-        ButtonEventIds::Completed,
-        longPressStateId
+    state_graph.add_transition(
+        start_press_state_id,
+        button_event_ids::completed,
+        long_press_state_id
     );
-    stateGraph.AddTransition(
-        longPressStateId,
-        ButtonEventIds::ShortPress,
-        releaseStateId
+    state_graph.add_transition(
+        long_press_state_id,
+        button_event_ids::short_press,
+        release_state_id
     );
-    stateGraph.AddTransition(
-        longPressStateId,
-        ButtonEventIds::LongPress,
-        holdStateId
-    );
-
-    stateGraph.AddTransition(
-        holdStateId,
-        ButtonEventIds::Released,
-        releaseStateId
+    state_graph.add_transition(
+        long_press_state_id,
+        button_event_ids::long_press,
+        hold_state_id
     );
 
-    stateGraph.AddTransition(
-        releaseStateId,
-        ButtonEventIds::Completed,
-        noPressStateId
+    state_graph.add_transition(
+        hold_state_id,
+        button_event_ids::released,
+        release_state_id
     );
 
-    return stateGraph;
+    state_graph.add_transition(
+        release_state_id,
+        button_event_ids::completed,
+        no_press_state_id
+    );
+
+    return state_graph;
 }
 
-ButtonStateId LongPressButtonConfig::GetStartStateId() const
+ButtonStateId LongPressButtonConfig::get_start_state_id() const
 {
-    return LongPressButtonStateIds::NoPress;
+    return long_press_button_state_ids::no_press;
 }

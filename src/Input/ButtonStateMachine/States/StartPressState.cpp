@@ -2,19 +2,19 @@
 
 #include <Input/ButtonStateMachine/States/StartPressState.h>
 
-StartPressState::StartPressState(ButtonStateMachine& buttonStateMachine)
-    : ButtonState(buttonStateMachine)
+StartPressState::StartPressState(ButtonStateMachine& button_state_machine_arg)
+    : ButtonState(button_state_machine_arg)
 {
 }
 
-void StartPressState::Enter()
+void StartPressState::enter()
 {
-    ++_data.totalClickCount;
-    _data.lastClickStartMilliseconds = millis();
-    RequestTransition(ButtonEventIds::Completed);
+    ++data.total_click_count;
+    data.last_click_start_milliseconds = millis();
+    request_transition(button_event_ids::completed);
 }
 
-const char* StartPressState::GetName() const
+const char* StartPressState::get_name() const
 {
     return "Start Press State";
 }

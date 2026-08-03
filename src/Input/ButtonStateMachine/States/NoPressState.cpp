@@ -1,22 +1,22 @@
 #include <Input/ButtonStateMachine/ButtonStateMachine.h>
 #include <Input/ButtonStateMachine/States/NoPressState.h>
 
-NoPressState::NoPressState(ButtonStateMachine& buttonStateMachine)
-    : ButtonState(buttonStateMachine)
+NoPressState::NoPressState(ButtonStateMachine& button_state_machine_arg)
+    : ButtonState(button_state_machine_arg)
 {
 }
 
-void NoPressState::Tick(unsigned long currentMilliseconds)
+void NoPressState::tick(unsigned long current_milliseconds)
 {
-    static_cast<void>(currentMilliseconds);
+    static_cast<void>(current_milliseconds);
 
-    if (_buttonStateMachine.IsPressed())
+    if (button_state_machine.is_pressed())
     {
-        RequestTransition(ButtonEventIds::Pressed);
+        request_transition(button_event_ids::pressed);
     }
 }
 
-const char* NoPressState::GetName() const
+const char* NoPressState::get_name() const
 {
     return "No Press State";
 }

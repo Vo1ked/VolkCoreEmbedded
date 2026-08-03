@@ -18,11 +18,11 @@ class ButtonStateMachine
 {
 public:
     ButtonStateMachine(
-        byte pin,
-        byte pinModeValue = INPUT_PULLUP,
-        byte pressedPinLevel = HIGH
+        byte pin_arg,
+        byte pin_mode_value_arg = INPUT_PULLUP,
+        byte pressed_pin_level_arg = HIGH
         #if !defined(ESP32)
-        , byte interruptSlot = 0
+        , byte interrupt_slot_arg = 0
         #endif
     );
 
@@ -31,74 +31,74 @@ public:
     ButtonStateMachine(const ButtonStateMachine&) = delete;
     ButtonStateMachine& operator=(const ButtonStateMachine&) = delete;
 
-    bool Begin(const ButtonConfig& configuration);
+    bool begin(const ButtonConfig& configuration);
 
-    void End();
-    void Tick();
+    void end();
+    void tick();
 
-    bool SetState(ButtonStateId stateId);
-    bool RequestTransition(ButtonEventId eventId);
+    bool set_state(ButtonStateId state_id);
+    bool request_transition(ButtonEventId event_id);
 
-    bool IsPressed() const;
-    ButtonStateId GetCurrentStateId() const { return _currentStateId;}
-    ButtonState* GetCurrentState() {return _currentState;};
-    ButtonEventId GetCurrentEventId() {return _currentEventId;};
-    const ButtonState* GetCurrentState() const {return _currentState;};
+    bool is_pressed() const;
+    ButtonStateId get_current_state_id() const { return current_state_id;}
+    ButtonState* get_current_state() {return current_state;};
+    ButtonEventId get_current_event_id() {return current_event_id;};
+    const ButtonState* get_current_state() const {return current_state;};
 
 private:
     friend class ButtonState;
 
-    bool BeginGraph(
-        ButtonStateGraph&& stateGraph,
-        ButtonStateId startStateId,
+    bool begin_graph(
+        ButtonStateGraph&& state_graph_arg,
+        ButtonStateId start_state_id,
         ButtonSubscription callback
     );
 
-    bool RegisterInterrupt();
-    void UnregisterInterrupt();
-    void IRAM_ATTR CapturePinChangeFromInterrupt();
-    void ProcessPendingInterrupt();
-    bool IsPressedPinLevel(int pinLevel) const;
-    void ApplyPendingState();
-    ButtonLocalData& GetLocalData();
+    bool register_interrupt();
+    void unregister_interrupt();
+    void IRAM_ATTR capture_pin_change_from_interrupt();
+    void process_pending_interrupt();
+    bool is_pressed_pin_level(int pin_level) const;
+    void apply_pending_state();
+    ButtonLocalData& get_local_data();
 
     #if defined(ESP32)
-    static void IRAM_ATTR OnPinVoltageChangedInterrupt(void* context);
+    static void IRAM_ATTR on_pin_voltage_changed_interrupt(void* context);
     #else
-    static constexpr byte InterruptSlotCount = 4;
+    static constexpr byte interrupt_slot_count = 4;
 
     static ButtonStateMachine*
-        _interruptInstances[InterruptSlotCount];
+        s_interrupt_instances[interrupt_slot_count];
 
-    static void OnInterruptSlot0();
-    static void OnInterruptSlot1();
-    static void OnInterruptSlot2();
-    static void OnInterruptSlot3();
-    static void DispatchInterrupt(byte interruptSlot);
+    static void on_interrupt_slot_0();
+    static void on_interrupt_slot_1();
+    static void on_interrupt_slot_2();
+    static void on_interrupt_slot_3();
+    static void dispatch_interrupt(byte interrupt_slot);
     #endif
 
-    byte _pin;
-    byte _pinModeValue;
-    byte _pressedPinLevel;
+    byte pin;
+    byte pin_mode_value;
+    byte pressed_pin_level;
 
     #if !defined(ESP32)
-    byte _interruptSlot;
+    byte interrupt_slot;
     #endif
 
-    ButtonSubscription _subscription;
+    ButtonSubscription subscription;
 
-    volatile bool _hasPendingInterrupt = false;
-    volatile int _interruptedPinLevel = LOW;
-    volatile unsigned long _lastInterruptMicroseconds = 0;
+    volatile bool has_pending_interrupt = false;
+    volatile int interrupted_pin_level = LOW;
+    volatile unsigned long last_interrupt_microseconds = 0;
 
-    bool _isStarted = false;
-    bool _isPressed = false;
-    bool _hasPendingState = false;
+    bool is_started = false;
+    bool is_pressed_flag = false;
+    bool has_pending_state = false;
 
-    ButtonLocalData _data;
-    std::unique_ptr<ButtonStateGraph> _stateGraph;
-    ButtonState* _currentState = nullptr;
-    ButtonStateId _currentStateId = InvalidButtonStateId;
-    ButtonStateId _pendingStateId = InvalidButtonStateId;
-    ButtonEventId _currentEventId;
+    ButtonLocalData data;
+    std::unique_ptr<ButtonStateGraph> state_graph;
+    ButtonState* current_state = nullptr;
+    ButtonStateId current_state_id = invalid_button_state_id;
+    ButtonStateId pending_state_id = invalid_button_state_id;
+    ButtonEventId current_event_id;
 };

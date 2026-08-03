@@ -2,28 +2,28 @@
 #include <Input/ButtonStateMachine/States/HoldState.h>
 
 HoldState::HoldState(
-    ButtonStateMachine& buttonStateMachine,
-    unsigned long debounceMilliseconds)
-    : ButtonState(buttonStateMachine),
-      _debounceMilliseconds(debounceMilliseconds){ }
+    ButtonStateMachine& button_state_machine_arg,
+    unsigned long debounce_milliseconds_arg)
+    : ButtonState(button_state_machine_arg),
+      debounce_milliseconds(debounce_milliseconds_arg){ }
 
-void HoldState::Tick(unsigned long currentMilliseconds)
+void HoldState::tick(unsigned long current_milliseconds)
 {
-    if (_buttonStateMachine.IsPressed())
+    if (button_state_machine.is_pressed())
     {
         return;
     }
 
     if (
-        currentMilliseconds - _data.lastClickStartMilliseconds >=
-        _debounceMilliseconds
+        current_milliseconds - data.last_click_start_milliseconds >=
+        debounce_milliseconds
     )
     {
-        RequestTransition(ButtonEventIds::Released);
+        request_transition(button_event_ids::released);
     }
 }
 
-const char* HoldState::GetName() const
+const char* HoldState::get_name() const
 {
     return "Hold State";
 }

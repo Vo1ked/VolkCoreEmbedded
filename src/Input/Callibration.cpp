@@ -2,50 +2,50 @@
 
 
 Callibration::Callibration(
-    AsyncDelay& asyncDelay,
-    byte pin,      
-    uint dimensionsCount,
-    unsigned long reedDelay,
-    bool enableLogs):
-    _asyncDelay(asyncDelay)
+    AsyncDelay& async_delay_arg,
+    byte pin_arg,      
+    uint dimensions_count_arg,
+    unsigned long reed_delay_arg,
+    bool enable_logs):
+    async_delay(async_delay_arg)
 {
-    _pin = pin;
-    _dimensionsCount = dimensionsCount;
-    _reedDelay = reedDelay;
-    logsEnabled = enableLogs;
+    pin = pin_arg;
+    dimensions_count = dimensions_count_arg;
+    reed_delay = reed_delay_arg;
+    logs_enabled = enable_logs;
 }
 
-void Callibration::ReadDataStatic(void* context)
+void Callibration::read_data_static(void* context)
 {
     Callibration* instance = static_cast<Callibration*>(context);
-    instance->ReadData();
+    instance->read_data();
 }
 
-void Callibration::ReadData(){
-    _currentRead++;
-    if (_currentRead > _dimensionsCount)
+void Callibration::read_data(){
+    current_read++;
+    if (current_read > dimensions_count)
     {
-        int result = _currentSum / _dimensionsCount;
-        if (_callback != nullptr)
+        int result = current_sum / dimensions_count;
+        if (callback != nullptr)
         {
-            _callback(result);
+            callback(result);
         }
         return;
     }
-    _currentSum += analogRead(_pin);
+    current_sum += analogRead(pin);
     char message[64];
-    snprintf(message,sizeof(message),"Callibration read #%d",_currentRead);
-    _asyncDelay.Once(_reedDelay,{this,ReadDataStatic},message);
+    snprintf(message,sizeof(message),"Callibration read #%d",current_read);
+    async_delay.once(reed_delay,{this,read_data_static},message);
 }
-void Callibration::Calibrate(Callback onEnd){
-    _currentSum = 0;
-    _currentRead = 0;
-    _callback = onEnd;
-    ReadData();
+void Callibration::calibrate(Callback on_end){
+    current_sum = 0;
+    current_read = 0;
+    callback = on_end;
+    read_data();
 }
 
-void Callibration::WriteLogs(char* message){
-    if(!logsEnabled) return;
+void Callibration::write_logs(char* message){
+    if(!logs_enabled) return;
 
     Serial.println(message);
 }

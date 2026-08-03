@@ -5,8 +5,8 @@
 class ReleaseState final : public ButtonState
 {
 public:
-    explicit ReleaseState(ButtonStateMachine& buttonStateMachine);
+    explicit ReleaseState(ButtonStateMachine& button_state_machine_arg);
 
-    void Enter() override;
-    const char* GetName() const override;
+    void enter() override;
+    const char* get_name() const override;
 };

@@ -5,13 +5,13 @@
 class DefaultButtonConfig final : public ButtonConfig
 {
 public:
-    DefaultButtonConfig(ButtonSubscription subscription);
+    DefaultButtonConfig(ButtonSubscription subscription_arg);
 
-    ButtonStateGraph CreateStateGraph(
-        ButtonStateMachine& buttonStateMachine
+    ButtonStateGraph create_state_graph(
+        ButtonStateMachine& button_state_machine
     ) const override;
 
-    ButtonStateId GetStartStateId() const override;
+    ButtonStateId get_start_state_id() const override;
 
-    unsigned long debounceMilliseconds = 20;
+    unsigned long debounce_milliseconds = 20;
 };

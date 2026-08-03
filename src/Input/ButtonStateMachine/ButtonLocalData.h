@@ -3,6 +3,6 @@
 struct ButtonLocalData
 {
 public:
-    int totalClickCount = 0;
-    unsigned long lastClickStartMilliseconds = 0;
+    int total_click_count = 0;
+    unsigned long last_click_start_milliseconds = 0;
 };

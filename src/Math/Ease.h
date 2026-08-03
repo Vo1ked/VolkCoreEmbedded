@@ -17,10 +17,10 @@ enum class EaseType
 class Ease final
 {
 public:
-    static double GetEase(double input, EaseType curve);
+    static double get_ease(double input, EaseType curve);
 
 private:
     Ease() = delete;
 
-    static double ClampInput(double input);
+    static double clamp_input(double input);
 };

@@ -1,81 +1,81 @@
 #include <Input/ButtonStateMachine/ButtonStateGraph.h>
 #include <Input/ButtonStateMachine/ButtonStateMachine.h>
 
-ButtonStateGraph::ButtonStateGraph(ButtonStateMachine& buttonStateMachine)
-    : _buttonStateMachine(buttonStateMachine)
+ButtonStateGraph::ButtonStateGraph(ButtonStateMachine& button_state_machine_arg)
+    : button_state_machine(button_state_machine_arg)
 {
 }
 
 ButtonStateGraph::~ButtonStateGraph() = default;
 
 ButtonStateGraph::ButtonStateGraph(ButtonStateGraph&& other) noexcept
-    : _buttonStateMachine(other._buttonStateMachine),
-      _nextStateId(other._nextStateId),
-      _stateEntries(std::move(other._stateEntries)),
-      _transitions(std::move(other._transitions))
+    : button_state_machine(other.button_state_machine),
+      next_state_id(other.next_state_id),
+      state_entries(std::move(other.state_entries)),
+      transitions(std::move(other.transitions))
 {
-    other._nextStateId = 0;
+    other.next_state_id = 0;
 }
 
-bool ButtonStateGraph::AddTransition(
-    ButtonStateId sourceStateId,
-    ButtonEventId eventId,
-    ButtonStateId targetStateId
+bool ButtonStateGraph::add_transition(
+    ButtonStateId source_state_id,
+    ButtonEventId event_id,
+    ButtonStateId target_state_id
 )
 {
-    if (!ContainsState(sourceStateId) || !ContainsState(targetStateId))
+    if (!contains_state(source_state_id) || !contains_state(target_state_id))
     {
         return false;
     }
 
-    for (const ButtonStateTransition& transition : _transitions)
+    for (const ButtonStateTransition& transition : transitions)
     {
         if (
-            transition.sourceStateId == sourceStateId &&
-            transition.eventId == eventId
+            transition.source_state_id == source_state_id &&
+            transition.event_id == event_id
         )
         {
             return false;
         }
     }
 
-    _transitions.push_back(
+    transitions.push_back(
         {
-            sourceStateId,
-            eventId,
-            targetStateId
+            source_state_id,
+            event_id,
+            target_state_id
         }
     );
 
     return true;
 }
 
-bool ButtonStateGraph::BelongsTo(
-    const ButtonStateMachine& buttonStateMachine
+bool ButtonStateGraph::belongs_to(
+    const ButtonStateMachine& button_state_machine_arg
 ) const
 {
-    return &_buttonStateMachine == &buttonStateMachine;
+    return &button_state_machine == &button_state_machine_arg;
 }
 
-bool ButtonStateGraph::ContainsState(ButtonStateId stateId) const
+bool ButtonStateGraph::contains_state(ButtonStateId state_id) const
 {
-    return FindState(stateId) != nullptr;
+    return find_state(state_id) != nullptr;
 }
 
-bool ButtonStateGraph::TryGetTargetStateId(
-    ButtonStateId sourceStateId,
-    ButtonEventId eventId,
-    ButtonStateId& targetStateId
+bool ButtonStateGraph::try_get_target_state_id(
+    ButtonStateId source_state_id,
+    ButtonEventId event_id,
+    ButtonStateId& target_state_id
 ) const
 {
-    for (const ButtonStateTransition& transition : _transitions)
+    for (const ButtonStateTransition& transition : transitions)
     {
         if (
-            transition.sourceStateId == sourceStateId &&
-            transition.eventId == eventId
+            transition.source_state_id == source_state_id &&
+            transition.event_id == event_id
         )
         {
-            targetStateId = transition.targetStateId;
+            target_state_id = transition.target_state_id;
             return true;
         }
     }
@@ -83,13 +83,13 @@ bool ButtonStateGraph::TryGetTargetStateId(
     return false;
 }
 
-ButtonState* ButtonStateGraph::FindState(ButtonStateId stateId) const
+ButtonState* ButtonStateGraph::find_state(ButtonStateId state_id) const
 {
-    for (const StateEntry& stateEntry : _stateEntries)
+    for (const StateEntry& state_entry : state_entries)
     {
-        if (stateEntry.stateId == stateId)
+        if (state_entry.state_id == state_id)
         {
-            return stateEntry.state.get();
+            return state_entry.state.get();
         }
     }
 
