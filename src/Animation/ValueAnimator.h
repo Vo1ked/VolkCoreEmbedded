@@ -1,42 +1,76 @@
 #pragma once
 
-#include <Arduino.h>
-#include <Events/Events.h>
+#include <stdbool.h>
+#include <stdint.h>
+
 #include <Math/Ease.h>
 #include <Timing/AsyncDelay.h>
 
-class ValueAnimator final
+#ifdef __cplusplus
+extern "C"
 {
-public:
-    ValueAnimator(AsyncDelay& async_delay_arg);
-    ~ValueAnimator();
+#endif
 
+typedef void (*value_animator_callback_t)(void* context, float value);
 
-    unsigned long animate(
-        float start_value_arg,
-        float target_value_arg,
-        unsigned long duration_milliseconds_arg,
-        EaseType curve_arg,
-        ValueSubscription on_change_arg);
+typedef struct value_subscription_t
+{
+    void* context;
+    value_animator_callback_t callback;
+} value_subscription_t;
 
-    void stop();
-    bool is_animating() const;
+typedef struct value_animator_config_t
+{
+    async_delay_t* async_delay;
+    uint64_t update_interval_milliseconds;
+} value_animator_config_t;
 
-private:
-    static constexpr unsigned long update_interval_milliseconds = 16;
+typedef struct value_animator_t value_animator_t;
 
-    static void on_animation_tick(void* context);
-    void update_value();
-    void notify_value(float value) const;
+typedef struct value_animator_methods_t
+{
+    subscription_id_t (*animate)(
+        value_animator_t* value_animator,
+        float start_value,
+        float target_value,
+        uint64_t duration_milliseconds,
+        ease_type_t ease_type,
+        value_subscription_t on_change);
 
-private:
-    AsyncDelay& async_delay;
-    ValueSubscription on_change;
-    float start_value = 0.0f;
-    float target_value = 0.0f;
-    unsigned long duration_milliseconds = 0;
-    unsigned long start_time_milliseconds = 0;
-    unsigned long animation_subscription_id = 0;
-    EaseType curve = EaseType::Linear;
-    bool is_animating_flag = false;
+    bool (*stop)(value_animator_t* value_animator);
+    bool (*is_animating)(const value_animator_t* value_animator);
+} value_animator_methods_t;
+
+struct value_animator_t
+{
+    const value_animator_methods_t* methods;
+    value_animator_config_t configuration;
+    value_subscription_t on_change;
+    float start_value;
+    float target_value;
+    uint64_t duration_milliseconds;
+    uint64_t start_time_milliseconds;
+    subscription_id_t delay_subscription_id;
+    ease_type_t ease_type;
+    bool is_animating;
+    bool initialized;
 };
+
+bool value_animator_init(
+    value_animator_t* value_animator,
+    const value_animator_config_t* configuration);
+
+subscription_id_t value_animator_animate(
+    value_animator_t* value_animator,
+    float start_value,
+    float target_value,
+    uint64_t duration_milliseconds,
+    ease_type_t ease_type,
+    value_subscription_t on_change);
+
+bool value_animator_stop(value_animator_t* value_animator);
+bool value_animator_is_animating(const value_animator_t* value_animator);
+
+#ifdef __cplusplus
+}
+#endif
