@@ -5,6 +5,8 @@ idf_component_register(
         "src/Output/AcceleratingChasePattern.cpp"
         "src/Output/Blink.cpp"
         "src/Output/PWM.cpp"
+        "src/Math/Ease.cpp"
+        "src/Animation/ValueAnimator.cpp"
     INCLUDE_DIRS
         "src"
     REQUIRES
