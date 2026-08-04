@@ -7,7 +7,7 @@ namespace
 uint64_t get_esp_timer_milliseconds(void* context)
 {
     (void)context;
-    return esp_timer_get_time() / 1000ULL;
+    return esp_timer_get_time() / 1000UL;
 }
 }
 

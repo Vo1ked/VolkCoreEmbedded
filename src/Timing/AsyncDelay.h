@@ -1,76 +1,102 @@
 #pragma once
 
-#include <Timing/AsyncDelayC.h>
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include <Timing/TimeCounter.h>
 
 #ifdef __cplusplus
-
-struct AsyncDelayOptions
+extern "C"
 {
-public:
-    void* log_context = nullptr;
-    async_delay_log_callback_t log_callback = nullptr;
-    size_t maximum_subscriptions_count =
-        ASYNC_DELAY_MAXIMUM_SUBSCRIPTIONS_COUNT;
-    bool enable_logs = false;
+#endif
+
+#define ASYNC_DELAY_MAXIMUM_SUBSCRIPTIONS_COUNT 200U
+#define ASYNC_DELAY_SUBSCRIPTION_NAME_CAPACITY 64U
+
+typedef uint32_t subscription_id_t;
+typedef void (*async_delay_callback_t)(void* context);
+typedef void (*async_delay_log_callback_t)(void* context, const char* message);
+
+typedef struct subscription_t
+{
+    void* context;
+    async_delay_callback_t callback;
+} subscription_t;
+
+typedef struct async_delay_config_t
+{
+    time_counter_t time_counter;
+    void* log_context;
+    async_delay_log_callback_t log_callback;
+    size_t maximum_subscriptions_count;
+    bool enable_logs;
+} async_delay_config_t;
+
+typedef struct async_delay_subscription_state_t
+{
+    subscription_id_t subscription_id;
+    uint64_t delay_milliseconds;
+    uint64_t start_time_milliseconds;
+    subscription_t subscription;
+    bool is_repeat;
+    char name[ASYNC_DELAY_SUBSCRIPTION_NAME_CAPACITY];
+} async_delay_subscription_state_t;
+
+typedef struct async_delay_t async_delay_t;
+
+typedef struct async_delay_methods_t
+{
+    subscription_id_t (*once)(
+        async_delay_t* async_delay,
+        uint64_t delay_milliseconds,
+        subscription_t subscription,
+        const char* name);
+
+    subscription_id_t (*every)(
+        async_delay_t* async_delay,
+        uint64_t delay_milliseconds,
+        subscription_t subscription,
+        const char* name);
+
+    bool (*unsubscribe)(async_delay_t* async_delay,subscription_id_t subscription_id);
+
+    void (*tick)(async_delay_t* async_delay);
+    void (*clear)(async_delay_t* async_delay);
+} async_delay_methods_t;
+
+struct async_delay_t
+{
+    const async_delay_methods_t* methods;
+    async_delay_config_t configuration;
+    async_delay_subscription_state_t subscriptions[ASYNC_DELAY_MAXIMUM_SUBSCRIPTIONS_COUNT];
+    size_t subscriptions_count;
+    subscription_id_t last_subscription_id;
 };
 
-class AsyncDelay
-{
-public:
-    using Callback = async_delay_callback_t;
-    using Subscription = subscription_t;
-    using SubscriptionId = subscription_id_t;
+bool async_delay_init(
+    async_delay_t* async_delay,
+    const async_delay_config_t* configuration);
 
-    explicit AsyncDelay(
-        TimeCounter& time_counter_arg,
-        const AsyncDelayOptions& options = AsyncDelayOptions{});
+subscription_id_t async_delay_once(
+    async_delay_t* async_delay,
+    uint64_t delay_milliseconds,
+    subscription_t subscription,
+    const char* name);
 
-    SubscriptionId once(
-        uint64_t delay_milliseconds,
-        Subscription subscription,
-        const char* name = nullptr);
+subscription_id_t async_delay_every(
+    async_delay_t* async_delay,
+    uint64_t delay_milliseconds,
+    subscription_t subscription,
+    const char* name);
 
-    template<typename SubscriptionType>
-    SubscriptionId once(
-        uint64_t delay_milliseconds,
-        const SubscriptionType& subscription,
-        const char* name = nullptr)
-    {
-        return once(
-            delay_milliseconds,
-            Subscription{subscription.context, subscription.callback},
-            name);
-    }
+bool async_delay_unsubscribe(
+    async_delay_t* async_delay,
+    subscription_id_t subscription_id);
 
-    SubscriptionId every(
-        uint64_t delay_milliseconds,
-        Subscription subscription,
-        const char* name = nullptr);
+void async_delay_tick(async_delay_t* async_delay);
+void async_delay_clear(async_delay_t* async_delay);
 
-    template<typename SubscriptionType>
-    SubscriptionId every(
-        uint64_t delay_milliseconds,
-        const SubscriptionType& subscription,
-        const char* name = nullptr)
-    {
-        return every(
-            delay_milliseconds,
-            Subscription{subscription.context, subscription.callback},
-            name);
-    }
-
-    void unsubscribe(SubscriptionId subscription_id);
-    void tick();
-    void clear();
-
-    async_delay_t* native_handle();
-    const async_delay_t* native_handle() const;
-
-private:
-    static uint64_t get_time_milliseconds(void* context);
-
-    TimeCounter& time_counter;
-    async_delay_t native_instance{};
-};
-
+#ifdef __cplusplus
+}
 #endif

@@ -1,4 +1,5 @@
 #include <Timing/AsyncDelay.h>
+#include <Timing/AsyncDelay.hpp>
 
 #include <stdio.h>
 #include <string.h>
@@ -31,7 +32,7 @@ size_t get_maximum_subscriptions_count(const async_delay_config_t& configuration
     return configuration.maximum_subscriptions_count;
 }
 
-bool find_subscription_index(const async_delay_t* async_delay, subscription_id_t subscription_id)
+bool find_subscription_index(const async_delay_t* async_delay, subscription_id_t subscription_id, size_t* subscription_index)
 {
     if (async_delay == nullptr)
     {
@@ -42,6 +43,7 @@ bool find_subscription_index(const async_delay_t* async_delay, subscription_id_t
     {
         if (async_delay->subscriptions[i].subscription_id == subscription_id)
         {
+            *subscription_index = i;
             return true;
         }
     }
@@ -56,6 +58,9 @@ subscription_id_t create_subscription_id(async_delay_t* async_delay)
     if (!find_subscription_index(async_delay, async_delay->last_subscription_id))
     {
         return async_delay->last_subscription_id;
+    }
+    else{
+        return create_subscription_id(async_delay);
     }
 }
 
@@ -170,7 +175,7 @@ extern "C" subscription_id_t async_delay_every(async_delay_t* async_delay,uint64
 extern "C" bool async_delay_unsubscribe(async_delay_t* async_delay,subscription_id_t subscription_id)
 {
     size_t subscription_index = 0U;
-    if (!find_subscription_index(async_delay, subscription_id))
+    if (!find_subscription_index(async_delay, subscription_id, &subscription_index))
     {
         return false;
     }
@@ -207,10 +212,10 @@ extern "C" void async_delay_tick(async_delay_t* async_delay)
         }
     }
 
+    size_t subscription_index = 0U;
     for (size_t i = 0U; i < ready_subscriptions_count; i++)
     {
-        size_t subscription_index = 0U;
-        if (!find_subscription_index(async_delay, ready_subscription_ids[i]))
+        if (!find_subscription_index(async_delay, ready_subscription_ids[i], &subscription_index))
         {
             continue;
         }
