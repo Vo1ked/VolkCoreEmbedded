@@ -14,8 +14,8 @@ extern "C"
 
 typedef enum blink_state_t
 {
-    BLINK_STATE_DISABLED = 0,
-    BLINK_STATE_ENABLED
+    DISABLED = 0,
+    ENABLED
 } blink_state_t;
 
 typedef struct blink_config_t

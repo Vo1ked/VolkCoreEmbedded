@@ -55,7 +55,7 @@ subscription_id_t create_subscription_id(async_delay_t* async_delay)
 {
     async_delay->last_subscription_id++;
 
-    if (!find_subscription_index(async_delay, async_delay->last_subscription_id))
+    if (!find_subscription_index(async_delay, async_delay->last_subscription_id,0))
     {
         return async_delay->last_subscription_id;
     }

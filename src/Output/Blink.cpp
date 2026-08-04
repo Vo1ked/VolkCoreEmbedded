@@ -8,15 +8,11 @@ namespace
 esp_err_t schedule_once(blink_t* blink, uint64_t delay_milliseconds, async_delay_callback_t callback, const char* name)
 {
     const subscription_t subscription = {blink, callback};
-    blink->delay_subscription_id = async_delay_once(
-        blink->configuration.async_delay,
-        delay_milliseconds,
-        subscription,
-        name);
+    blink->delay_subscription_id = async_delay_once(blink->configuration.async_delay, delay_milliseconds, subscription, name);
 
     if (blink->delay_subscription_id == 0U)
     {
-        blink_set_state(blink, BLINK_STATE_DISABLED);
+        blink_set_state(blink, DISABLED);
         return ESP_ERR_NO_MEM;
     }
 
@@ -27,7 +23,7 @@ void finish_once(void* context)
 {
     blink_t* blink = static_cast<blink_t*>(context);
     blink->delay_subscription_id = 0U;
-    blink_set_state(blink, BLINK_STATE_DISABLED);
+    blink_set_state(blink, DISABLED);
 }
 
 void finish_loop_state(void* context)
@@ -35,19 +31,18 @@ void finish_loop_state(void* context)
     blink_t* blink = static_cast<blink_t*>(context);
     blink->delay_subscription_id = 0U;
 
-    const blink_state_t next_state =
-        blink->current_state == BLINK_STATE_ENABLED ? BLINK_STATE_DISABLED : BLINK_STATE_ENABLED;
+    const blink_state_t next_state = blink->current_state == ENABLED ? DISABLED : ENABLED;
     if (blink_set_state(blink, next_state) != ESP_OK)
     {
         return;
     }
 
-    const uint64_t next_delay = next_state == BLINK_STATE_ENABLED ? blink->on_milliseconds : blink->off_milliseconds;
+    const uint64_t next_delay = next_state == ENABLED ? blink->on_milliseconds : blink->off_milliseconds;
     schedule_once(
         blink,
         next_delay,
         finish_loop_state,
-        next_state == BLINK_STATE_ENABLED ? "Loop Blink On" : "Loop Blink Off");
+        next_state == ENABLED ? "Loop Blink On" : "Loop Blink Off");
 }
 
 void finish_repeat_state(void* context)
@@ -55,9 +50,9 @@ void finish_repeat_state(void* context)
     blink_t* blink = static_cast<blink_t*>(context);
     blink->delay_subscription_id = 0U;
 
-    if (blink->current_state == BLINK_STATE_ENABLED)
+    if (blink->current_state == ENABLED)
     {
-        if (blink_set_state(blink, BLINK_STATE_DISABLED) != ESP_OK)
+        if (blink_set_state(blink, DISABLED) != ESP_OK)
         {
             return;
         }
@@ -73,7 +68,7 @@ void finish_repeat_state(void* context)
         return;
     }
 
-    if (blink_set_state(blink, BLINK_STATE_ENABLED) != ESP_OK)
+    if (blink_set_state(blink, ENABLED) != ESP_OK)
     {
         return;
     }
@@ -103,7 +98,7 @@ extern "C" esp_err_t blink_init(blink_t* blink, const blink_config_t* configurat
     memset(blink, 0, sizeof(*blink));
     blink->methods = &blink_methods;
     blink->configuration = *configuration;
-    blink->current_state = BLINK_STATE_DISABLED;
+    blink->current_state = DISABLED;
 
     gpio_config_t gpio_configuration = {};
     gpio_configuration.pin_bit_mask = 1ULL << static_cast<uint32_t>(configuration->gpio_number);
@@ -119,7 +114,7 @@ extern "C" esp_err_t blink_init(blink_t* blink, const blink_config_t* configurat
     }
 
     blink->initialized = true;
-    return blink_set_state(blink, BLINK_STATE_DISABLED);
+    return blink_set_state(blink, DISABLED);
 }
 
 extern "C" esp_err_t blink_once(blink_t* blink, uint64_t on_milliseconds)
@@ -135,7 +130,7 @@ extern "C" esp_err_t blink_once(blink_t* blink, uint64_t on_milliseconds)
         return stop_result;
     }
 
-    const esp_err_t state_result = blink_set_state(blink, BLINK_STATE_ENABLED);
+    const esp_err_t state_result = blink_set_state(blink, ENABLED);
     if (state_result != ESP_OK)
     {
         return state_result;
@@ -167,7 +162,7 @@ extern "C" esp_err_t blink_repeat(
     blink->target_blink_count = repeat_count;
     blink->completed_blink_count = 0U;
 
-    const esp_err_t state_result = blink_set_state(blink, BLINK_STATE_ENABLED);
+    const esp_err_t state_result = blink_set_state(blink, ENABLED);
     if (state_result != ESP_OK)
     {
         return state_result;
@@ -192,7 +187,7 @@ extern "C" esp_err_t blink_loop(blink_t* blink, uint64_t on_milliseconds, uint64
     blink->on_milliseconds = on_milliseconds;
     blink->off_milliseconds = off_milliseconds;
 
-    const esp_err_t state_result = blink_set_state(blink, BLINK_STATE_ENABLED);
+    const esp_err_t state_result = blink_set_state(blink, ENABLED);
     if (state_result != ESP_OK)
     {
         return state_result;
@@ -216,18 +211,18 @@ extern "C" esp_err_t blink_stop(blink_t* blink)
 
     blink->completed_blink_count = 0U;
     blink->target_blink_count = 0U;
-    return blink_set_state(blink, BLINK_STATE_DISABLED);
+    return blink_set_state(blink, DISABLED);
 }
 
 extern "C" esp_err_t blink_set_state(blink_t* blink, blink_state_t state)
 {
-    if (blink == nullptr || !blink->initialized || (state != BLINK_STATE_DISABLED && state != BLINK_STATE_ENABLED))
+    if (blink == nullptr || !blink->initialized || (state != DISABLED && state != ENABLED))
     {
         return ESP_ERR_INVALID_ARG;
     }
 
     const uint32_t inactive_level = blink->configuration.active_level == 0U ? 1U : 0U;
-    const uint32_t output_level = state == BLINK_STATE_ENABLED ? blink->configuration.active_level : inactive_level;
+    const uint32_t output_level = state == ENABLED ? blink->configuration.active_level : inactive_level;
     const esp_err_t result = gpio_set_level(blink->configuration.gpio_number, output_level);
 
     if (result == ESP_OK)
@@ -240,7 +235,7 @@ extern "C" esp_err_t blink_set_state(blink_t* blink, blink_state_t state)
 
 extern "C" blink_state_t blink_get_state(const blink_t* blink)
 {
-    return blink == nullptr ? BLINK_STATE_DISABLED : blink->current_state;
+    return blink == nullptr ? DISABLED : blink->current_state;
 }
 
 extern "C" bool blink_is_running(const blink_t* blink)
