@@ -1,4 +1,4 @@
-#include <Input/LDR.h>
+#include <Input/Ldr.h>
 
 Ldr::Ldr(AsyncDelay& timer,byte pin_arg,unsigned long check_delay_arg, byte analog_read_resolution_arg,adc_attenuation_t analog_set_pin_attenuation_arg)
 :async_delay(timer),pin(pin_arg),check_delay(check_delay_arg),analog_read_resolution(analog_read_resolution_arg),adc_attenuation(analog_set_pin_attenuation_arg){};

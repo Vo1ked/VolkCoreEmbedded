@@ -1,4 +1,4 @@
-#include <Output/PWM.h>
+#include <Output/Pwm.h>
 
 
 Pwm::Pwm(byte pin,PwmData data_arg):data(data_arg){
