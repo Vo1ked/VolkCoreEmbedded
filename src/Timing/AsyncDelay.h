@@ -18,8 +18,8 @@ class AsyncDelay
 {
 public:
     using Callback = async_delay_callback_t;
-    using Subscription = async_delay_subscription_t;
-    using SubscriptionId = async_delay_subscription_id_t;
+    using Subscription = subscription_t;
+    using SubscriptionId = subscription_id_t;
 
     explicit AsyncDelay(
         TimeCounter& time_counter_arg,

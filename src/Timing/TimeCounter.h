@@ -7,12 +7,12 @@ extern "C"
 {
 #endif
 
-typedef uint64_t (*time_counter_get_time_milliseconds_callback_t)(void* context);
+typedef uint64_t (*milliseconds_callback_t)(void* context);
 
 typedef struct time_counter_t
 {
     void* context;
-    time_counter_get_time_milliseconds_callback_t get_time_milliseconds;
+    milliseconds_callback_t get_milliseconds;
 } time_counter_t;
 
 #ifdef __cplusplus
