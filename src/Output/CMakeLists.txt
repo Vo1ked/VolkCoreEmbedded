@@ -1,0 +1,12 @@
+idf_component_register(
+    SRCS
+        "AcceleratingChasePattern.cpp"
+        "Blink.cpp"
+        "PWM.cpp"
+    INCLUDE_DIRS
+        ".."
+    REQUIRES
+        Timing
+        esp_driver_gpio
+        esp_driver_ledc
+)
