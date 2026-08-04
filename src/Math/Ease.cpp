@@ -70,6 +70,7 @@ extern "C" double ease_get_value(const ease_t* ease, double input, ease_type_t t
         }
 
         case EASE_QUADRATIC_IN_OUT:
+        {
             if (normalized_input < 0.5)
             {
                 return 2.0 * normalized_input * normalized_input;
@@ -77,6 +78,7 @@ extern "C" double ease_get_value(const ease_t* ease, double input, ease_type_t t
 
             const double inverted_input = -2.0 * normalized_input + 2.0;
             return 1.0 - ((inverted_input * inverted_input) / 2.0);
+        }
 
         case EASE_CUBIC_IN:
             return normalized_input * normalized_input * normalized_input;
@@ -88,6 +90,7 @@ extern "C" double ease_get_value(const ease_t* ease, double input, ease_type_t t
         }
 
         case EASE_CUBIC_IN_OUT:
+        {
             if (normalized_input < 0.5)
             {
                 return 4.0 * normalized_input * normalized_input * normalized_input;
@@ -95,6 +98,7 @@ extern "C" double ease_get_value(const ease_t* ease, double input, ease_type_t t
 
             const double inverted_input = -2.0 * normalized_input + 2.0;
             return 1.0 - ((inverted_input * inverted_input * inverted_input) / 2.0);
+        }
 
         default:
             return normalized_input;
