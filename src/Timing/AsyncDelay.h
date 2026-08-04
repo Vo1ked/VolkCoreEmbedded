@@ -1,37 +1,76 @@
 #pragma once
-#include <Arduino.h>
-#include <Events\Events.h>
+
+#include <Timing/AsyncDelayC.h>
+
+#ifdef __cplusplus
+
+struct AsyncDelayOptions
+{
+public:
+    void* log_context = nullptr;
+    async_delay_log_callback_t log_callback = nullptr;
+    size_t maximum_subscriptions_count =
+        ASYNC_DELAY_MAXIMUM_SUBSCRIPTIONS_COUNT;
+    bool enable_logs = false;
+};
 
 class AsyncDelay
 {
 public:
-    bool enable_logs;
-    AsyncDelay(bool enable_logs_arg = true);
+    using Callback = async_delay_callback_t;
+    using Subscription = async_delay_subscription_t;
+    using SubscriptionId = async_delay_subscription_id_t;
 
-    unsigned long once(unsigned long delay_milliseconds, Subscription callback,const char* name = nullptr);
-    unsigned long every(unsigned long delay_milliseconds, Subscription callback,const char* name = nullptr);
-    void unsubscribe(unsigned long subscription_id);
+    explicit AsyncDelay(
+        TimeCounter& time_counter_arg,
+        const AsyncDelayOptions& options = AsyncDelayOptions{});
+
+    SubscriptionId once(
+        uint64_t delay_milliseconds,
+        Subscription subscription,
+        const char* name = nullptr);
+
+    template<typename SubscriptionType>
+    SubscriptionId once(
+        uint64_t delay_milliseconds,
+        const SubscriptionType& subscription,
+        const char* name = nullptr)
+    {
+        return once(
+            delay_milliseconds,
+            Subscription{subscription.context, subscription.callback},
+            name);
+    }
+
+    SubscriptionId every(
+        uint64_t delay_milliseconds,
+        Subscription subscription,
+        const char* name = nullptr);
+
+    template<typename SubscriptionType>
+    SubscriptionId every(
+        uint64_t delay_milliseconds,
+        const SubscriptionType& subscription,
+        const char* name = nullptr)
+    {
+        return every(
+            delay_milliseconds,
+            Subscription{subscription.context, subscription.callback},
+            name);
+    }
+
+    void unsubscribe(SubscriptionId subscription_id);
     void tick();
+    void clear();
+
+    async_delay_t* native_handle();
+    const async_delay_t* native_handle() const;
 
 private:
-    struct AsyncDelaySubscription
-    {
-        unsigned long subscription_id;
-        unsigned long delay_milliseconds;
-        unsigned long start_time_milliseconds;
-        bool is_repeat;
-        Subscription subscription;
-        char name[64];
-    };
+    static uint64_t get_time_milliseconds(void* context);
 
-    static const byte max_subscriptions_count = 200;
-    static constexpr const char* default_name = "Subscription #";
-
-    AsyncDelaySubscription subscriptions[max_subscriptions_count];
-    byte subscriptions_count;
-    unsigned long last_subscription_id = 0;
-
-    unsigned long subscribe(unsigned long delay_milliseconds, Subscription callback, bool is_repeat,const char* name = nullptr);
-    void remove_at(byte index);
-    void send_logs(const char* message);
+    TimeCounter& time_counter;
+    async_delay_t native_instance{};
 };
+
+#endif
