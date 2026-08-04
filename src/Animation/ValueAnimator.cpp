@@ -1,108 +1,176 @@
 #include <Animation/ValueAnimator.h>
 
-ValueAnimator::ValueAnimator(AsyncDelay& async_delay_arg)
-    : async_delay(async_delay_arg)
+#include <string.h>
+
+namespace
 {
+constexpr uint64_t default_update_interval_milliseconds = 16U;
+
+uint64_t get_current_time_milliseconds(const value_animator_t* value_animator)
+{
+    const time_counter_t time_counter =
+        value_animator->configuration.async_delay->configuration.time_counter;
+
+    return time_counter.get_milliseconds(time_counter.context);
 }
 
-ValueAnimator::~ValueAnimator()
+void notify_value(const value_animator_t* value_animator, float value)
 {
-    stop();
+    value_animator->on_change.callback(value_animator->on_change.context, value);
 }
 
-unsigned long ValueAnimator::animate(
-    float start_value_arg,
-    float target_value_arg,
-    unsigned long duration_milliseconds_arg,
-    EaseType curve_arg,
-    ValueSubscription on_change_arg)
+void on_animation_tick(void* context)
 {
-    stop();
+    value_animator_t* value_animator = static_cast<value_animator_t*>(context);
 
-    if (on_change_arg.callback == nullptr)
-    {
-        return 0;
-    }
-
-    on_change = on_change_arg;
-    start_value = start_value_arg;
-    target_value = target_value_arg;
-    duration_milliseconds = duration_milliseconds_arg;
-    curve = curve_arg;
-
-    if (duration_milliseconds == 0 || start_value == target_value)
-    {
-        notify_value(target_value);
-        return 0;
-    }
-
-    start_time_milliseconds = millis();
-    animation_subscription_id = async_delay.every(
-        update_interval_milliseconds,
-        {this,on_animation_tick},
-        "Value Animator");
-
-    if (animation_subscription_id == 0)
-    {
-        return 0;
-    }
-
-    is_animating_flag = true;
-    notify_value(start_value);
-
-    return animation_subscription_id;
-}
-
-void ValueAnimator::stop()
-{
-    if (!is_animating_flag)
+    if (value_animator == nullptr || !value_animator->is_animating)
     {
         return;
     }
 
-    async_delay.unsubscribe(animation_subscription_id);
-    animation_subscription_id = 0;
-    is_animating_flag = false;
-}
+    const uint64_t elapsed_milliseconds =
+        get_current_time_milliseconds(value_animator) -
+        value_animator->start_time_milliseconds;
 
-bool ValueAnimator::is_animating() const
-{
-    return is_animating_flag;
-}
-
-void ValueAnimator::on_animation_tick(void* context)
-{
-    ValueAnimator* instance = static_cast<ValueAnimator*>(context);
-    instance->update_value();
-}
-
-void ValueAnimator::update_value()
-{
-    const unsigned long elapsed_milliseconds =
-        millis() - start_time_milliseconds;
-
-    if (elapsed_milliseconds >= duration_milliseconds)
+    if (elapsed_milliseconds >= value_animator->duration_milliseconds)
     {
-        async_delay.unsubscribe(animation_subscription_id);
-        animation_subscription_id = 0;
-        is_animating_flag = false;
-        notify_value(target_value);
+        async_delay_unsubscribe(
+            value_animator->configuration.async_delay,
+            value_animator->delay_subscription_id);
+        value_animator->delay_subscription_id = 0U;
+        value_animator->is_animating = false;
+        notify_value(value_animator, value_animator->target_value);
         return;
     }
+
+    ease_t ease = {};
+    ease_init(&ease);
 
     const double normalized_time =
         static_cast<double>(elapsed_milliseconds) /
-        static_cast<double>(duration_milliseconds);
-
-    const double eased_time = Ease::get_ease(normalized_time, curve);
+        static_cast<double>(value_animator->duration_milliseconds);
+    const double eased_time =
+        ease_get_value(&ease, normalized_time, value_animator->ease_type);
     const float current_value =
-        start_value +
-        (target_value - start_value) * static_cast<float>(eased_time);
+        value_animator->start_value +
+        (value_animator->target_value - value_animator->start_value) *
+            static_cast<float>(eased_time);
 
-    notify_value(current_value);
+    notify_value(value_animator, current_value);
 }
 
-void ValueAnimator::notify_value(float value) const
+const value_animator_methods_t value_animator_methods = {
+    value_animator_animate,
+    value_animator_stop,
+    value_animator_is_animating
+};
+}
+
+extern "C" bool value_animator_init(
+    value_animator_t* value_animator,
+    const value_animator_config_t* configuration)
 {
-    on_change.callback(on_change.context, value);
+    if (
+        value_animator == nullptr ||
+        configuration == nullptr ||
+        configuration->async_delay == nullptr ||
+        configuration->async_delay->configuration.time_counter.get_milliseconds == nullptr)
+    {
+        return false;
+    }
+
+    memset(value_animator, 0, sizeof(*value_animator));
+    value_animator->methods = &value_animator_methods;
+    value_animator->configuration = *configuration;
+
+    if (value_animator->configuration.update_interval_milliseconds == 0U)
+    {
+        value_animator->configuration.update_interval_milliseconds =
+            default_update_interval_milliseconds;
+    }
+
+    value_animator->initialized = true;
+    return true;
+}
+
+extern "C" subscription_id_t value_animator_animate(
+    value_animator_t* value_animator,
+    float start_value,
+    float target_value,
+    uint64_t duration_milliseconds,
+    ease_type_t ease_type,
+    value_subscription_t on_change)
+{
+    if (
+        value_animator == nullptr ||
+        !value_animator->initialized ||
+        on_change.callback == nullptr)
+    {
+        return 0U;
+    }
+
+    value_animator_stop(value_animator);
+
+    value_animator->on_change = on_change;
+    value_animator->start_value = start_value;
+    value_animator->target_value = target_value;
+    value_animator->duration_milliseconds = duration_milliseconds;
+    value_animator->ease_type = ease_type;
+
+    if (duration_milliseconds == 0U || start_value == target_value)
+    {
+        notify_value(value_animator, target_value);
+        return 0U;
+    }
+
+    value_animator->start_time_milliseconds =
+        get_current_time_milliseconds(value_animator);
+
+    const subscription_t subscription = {
+        value_animator,
+        on_animation_tick
+    };
+    value_animator->delay_subscription_id = async_delay_every(
+        value_animator->configuration.async_delay,
+        value_animator->configuration.update_interval_milliseconds,
+        subscription,
+        "Value Animator");
+
+    if (value_animator->delay_subscription_id == 0U)
+    {
+        return 0U;
+    }
+
+    value_animator->is_animating = true;
+    notify_value(value_animator, start_value);
+
+    return value_animator->delay_subscription_id;
+}
+
+extern "C" bool value_animator_stop(value_animator_t* value_animator)
+{
+    if (value_animator == nullptr || !value_animator->initialized)
+    {
+        return false;
+    }
+
+    if (value_animator->delay_subscription_id == 0U)
+    {
+        value_animator->is_animating = false;
+        return true;
+    }
+
+    const bool was_unsubscribed = async_delay_unsubscribe(
+        value_animator->configuration.async_delay,
+        value_animator->delay_subscription_id);
+    value_animator->delay_subscription_id = 0U;
+    value_animator->is_animating = false;
+    return was_unsubscribed;
+}
+
+extern "C" bool value_animator_is_animating(const value_animator_t* value_animator)
+{
+    return value_animator != nullptr &&
+        value_animator->initialized &&
+        value_animator->is_animating;
 }
