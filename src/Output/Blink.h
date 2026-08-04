@@ -1,36 +1,65 @@
 #pragma once
 
-#include <Arduino.h>
+#include <stdbool.h>
+#include <stdint.h>
+
+#include <driver/gpio.h>
+#include <esp_err.h>
 #include <Timing/AsyncDelay.h>
 
-enum BlinkState{
-    enabled = 0,
-    disabled
-};
-
-class Blink
+#ifdef __cplusplus
+extern "C"
 {
-public:
-    Blink(AsyncDelay& async_delay_arg,byte pin_arg);
+#endif
 
-    void once(unsigned long on_milliseconds_arg = 100);
-    void repeat(unsigned long repeat_count = 3,unsigned long on_milliseconds_arg = 200,unsigned long off_milliseconds_arg = 200);
-    void loop(unsigned long on_milliseconds_arg = 200,unsigned long off_milliseconds_arg = 200);
-    void stop();
-    void set_state(BlinkState state);
-    BlinkState current_state() const { return current_state_value; }
+typedef enum blink_state_t
+{
+    BLINK_STATE_DISABLED = 0,
+    BLINK_STATE_ENABLED
+} blink_state_t;
 
-private:
-    static void disable(void* context);
-    static void on_repeat_state_ended(void* context);
-    static void on_loop_state_ended(void* context);
+typedef struct blink_config_t
+{
+    async_delay_t* async_delay;
+    gpio_num_t gpio_number;
+    uint32_t active_level;
+} blink_config_t;
 
-    AsyncDelay& async_delay;
-    byte pin;
-    BlinkState current_state_value;
-    unsigned long on_milliseconds;
-    unsigned long off_milliseconds;
-    unsigned long delay_event_id = 0;
-    unsigned long blink_count = 0;
-    unsigned long target_count = 0;
+typedef struct blink_t blink_t;
+
+typedef struct blink_methods_t
+{
+    esp_err_t (*once)(blink_t* blink, uint64_t on_milliseconds);
+    esp_err_t (*repeat)(blink_t* blink, uint32_t repeat_count, uint64_t on_milliseconds, uint64_t off_milliseconds);
+    esp_err_t (*loop)(blink_t* blink, uint64_t on_milliseconds, uint64_t off_milliseconds);
+    esp_err_t (*stop)(blink_t* blink);
+    esp_err_t (*set_state)(blink_t* blink, blink_state_t state);
+    blink_state_t (*get_state)(const blink_t* blink);
+    bool (*is_running)(const blink_t* blink);
+} blink_methods_t;
+
+struct blink_t
+{
+    const blink_methods_t* methods;
+    blink_config_t configuration;
+    blink_state_t current_state;
+    uint64_t on_milliseconds;
+    uint64_t off_milliseconds;
+    subscription_id_t delay_subscription_id;
+    uint32_t completed_blink_count;
+    uint32_t target_blink_count;
+    bool initialized;
 };
+
+esp_err_t blink_init(blink_t* blink, const blink_config_t* configuration);
+esp_err_t blink_once(blink_t* blink, uint64_t on_milliseconds);
+esp_err_t blink_repeat(blink_t* blink, uint32_t repeat_count, uint64_t on_milliseconds, uint64_t off_milliseconds);
+esp_err_t blink_loop(blink_t* blink, uint64_t on_milliseconds, uint64_t off_milliseconds);
+esp_err_t blink_stop(blink_t* blink);
+esp_err_t blink_set_state(blink_t* blink, blink_state_t state);
+blink_state_t blink_get_state(const blink_t* blink);
+bool blink_is_running(const blink_t* blink);
+
+#ifdef __cplusplus
+}
+#endif
