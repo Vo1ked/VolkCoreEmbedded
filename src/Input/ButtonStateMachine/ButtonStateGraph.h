@@ -26,8 +26,7 @@ public:
     {
         static_assert(
             std::is_base_of<ButtonState, StateType>::value,
-            "StateType must inherit from ButtonState"
-        );
+            "StateType must inherit from ButtonState");
 
         if (next_state_id == invalid_button_state_id)
         {
@@ -41,8 +40,7 @@ public:
         state_entry.state_id = state_id;
         state_entry.state = std::make_unique<StateType>(
             button_state_machine,
-            std::forward<ArgumentTypes>(arguments)...
-        );
+            std::forward<ArgumentTypes>(arguments)...);
 
         state_entries.push_back(std::move(state_entry));
         return state_id;
@@ -51,8 +49,7 @@ public:
     bool add_transition(
         ButtonStateId source_state_id,
         ButtonEventId event_id,
-        ButtonStateId target_state_id
-    );
+        ButtonStateId target_state_id);
 
 private:
     friend class ButtonStateMachine;
@@ -69,12 +66,11 @@ private:
     bool try_get_target_state_id(
         ButtonStateId source_state_id,
         ButtonEventId event_id,
-        ButtonStateId& target_state_id
-    ) const;
+        ButtonStateId& target_state_id) const;
     ButtonState* find_state(ButtonStateId state_id) const;
 
     ButtonStateMachine& button_state_machine;
-    ButtonStateId next_state_id = 0;
+    ButtonStateId next_state_id = 0U;
     std::vector<StateEntry> state_entries;
     std::vector<ButtonStateTransition> transitions;
 };

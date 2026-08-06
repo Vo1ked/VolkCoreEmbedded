@@ -8,6 +8,17 @@ idf_component_register(
         "src/Animation/ValueAnimator.cpp"
         "src/Input/Callibration.cpp"
         "src/Input/LDR.cpp"
+        "src/Input/ButtonStateMachine/ButtonConfig.cpp"
+        "src/Input/ButtonStateMachine/ButtonState.cpp"
+        "src/Input/ButtonStateMachine/ButtonStateGraph.cpp"
+        "src/Input/ButtonStateMachine/ButtonStateMachine.cpp"
+        "src/Input/ButtonStateMachine/DefaultButtonConfig.cpp"
+        "src/Input/ButtonStateMachine/LongPressButtonConfig.cpp"
+        "src/Input/ButtonStateMachine/States/HoldState.cpp"
+        "src/Input/ButtonStateMachine/States/LongPressState.cpp"
+        "src/Input/ButtonStateMachine/States/NoPressState.cpp"
+        "src/Input/ButtonStateMachine/States/ReleaseState.cpp"
+        "src/Input/ButtonStateMachine/States/StartPressState.cpp"
     INCLUDE_DIRS
         "src"
     REQUIRES

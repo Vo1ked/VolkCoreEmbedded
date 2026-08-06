@@ -1,5 +1,7 @@
 #pragma once
 
+#include <stdint.h>
+
 #include <Input/ButtonStateMachine/ButtonLocalData.h>
 #include <Input/ButtonStateMachine/ButtonStateTypes.h>
 
@@ -13,7 +15,7 @@ public:
 
     virtual void enter();
     virtual void exit();
-    virtual void tick(unsigned long current_milliseconds);
+    virtual void tick(uint64_t current_milliseconds);
     virtual const char* get_name() const = 0;
 
     bool can_be_disposed() const;

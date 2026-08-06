@@ -1,7 +1,6 @@
-#include <utility>
+#include <Input/ButtonStateMachine/DefaultButtonConfig.h>
 
 #include <Input/ButtonStateMachine/ButtonStateGraph.h>
-#include <Input/ButtonStateMachine/DefaultButtonConfig.h>
 #include <Input/ButtonStateMachine/States/HoldState.h>
 #include <Input/ButtonStateMachine/States/NoPressState.h>
 #include <Input/ButtonStateMachine/States/ReleaseState.h>
@@ -9,46 +8,47 @@
 
 namespace default_button_state_ids
 {
-    inline constexpr ButtonStateId no_press = 0;
-    inline constexpr ButtonStateId start_press = 1;
-    inline constexpr ButtonStateId hold = 2;
-    inline constexpr ButtonStateId release = 3;
+inline constexpr ButtonStateId no_press = 0U;
+inline constexpr ButtonStateId start_press = 1U;
+inline constexpr ButtonStateId hold = 2U;
+inline constexpr ButtonStateId release = 3U;
 }
 
 DefaultButtonConfig::DefaultButtonConfig(ButtonSubscription subscription_arg)
-    : ButtonConfig(subscription_arg){}
+    : ButtonConfig(subscription_arg)
+{
+}
 
 ButtonStateGraph DefaultButtonConfig::create_state_graph(
-    ButtonStateMachine& button_state_machine
-) const
+    ButtonStateMachine& button_state_machine) const
 {
     ButtonStateGraph state_graph(button_state_machine);
 
-    const ButtonStateId no_press_state_id = state_graph.add_state<NoPressState>();
-    const ButtonStateId start_press_state_id = state_graph.add_state<StartPressState>();
-    const ButtonStateId hold_state_id = state_graph.add_state<HoldState>(debounce_milliseconds);
-    const ButtonStateId release_state_id = state_graph.add_state<ReleaseState>();
+    const ButtonStateId no_press_state_id =
+        state_graph.add_state<NoPressState>();
+    const ButtonStateId start_press_state_id =
+        state_graph.add_state<StartPressState>();
+    const ButtonStateId hold_state_id =
+        state_graph.add_state<HoldState>(debounce_milliseconds);
+    const ButtonStateId release_state_id =
+        state_graph.add_state<ReleaseState>();
 
     state_graph.add_transition(
         no_press_state_id,
         button_event_ids::pressed,
-        start_press_state_id
-    );
+        start_press_state_id);
     state_graph.add_transition(
         start_press_state_id,
         button_event_ids::completed,
-        hold_state_id
-    );
+        hold_state_id);
     state_graph.add_transition(
         hold_state_id,
         button_event_ids::released,
-        release_state_id
-    );
+        release_state_id);
     state_graph.add_transition(
         release_state_id,
         button_event_ids::completed,
-        no_press_state_id
-    );
+        no_press_state_id);
 
     return state_graph;
 }

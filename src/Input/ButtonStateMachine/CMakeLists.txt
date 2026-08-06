@@ -1,0 +1,20 @@
+idf_component_register(
+    SRCS
+        "ButtonConfig.cpp"
+        "ButtonState.cpp"
+        "ButtonStateGraph.cpp"
+        "ButtonStateMachine.cpp"
+        "DefaultButtonConfig.cpp"
+        "LongPressButtonConfig.cpp"
+        "States/HoldState.cpp"
+        "States/LongPressState.cpp"
+        "States/NoPressState.cpp"
+        "States/ReleaseState.cpp"
+        "States/StartPressState.cpp"
+    INCLUDE_DIRS
+        "../.."
+    REQUIRES
+        Subscriptions
+        esp_driver_gpio
+        esp_timer
+)

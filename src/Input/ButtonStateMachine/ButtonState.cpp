@@ -24,7 +24,7 @@ void ButtonState::exit()
     can_be_disposed_flag = true;
 }
 
-void ButtonState::tick(unsigned long current_milliseconds)
+void ButtonState::tick(uint64_t current_milliseconds)
 {
     static_cast<void>(current_milliseconds);
 }

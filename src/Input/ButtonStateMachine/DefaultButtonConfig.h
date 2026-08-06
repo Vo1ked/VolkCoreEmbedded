@@ -1,17 +1,18 @@
 #pragma once
 
+#include <stdint.h>
+
 #include <Input/ButtonStateMachine/ButtonConfig.h>
 
 class DefaultButtonConfig final : public ButtonConfig
 {
 public:
-    DefaultButtonConfig(ButtonSubscription subscription_arg);
+    explicit DefaultButtonConfig(ButtonSubscription subscription_arg);
 
     ButtonStateGraph create_state_graph(
-        ButtonStateMachine& button_state_machine
-    ) const override;
+        ButtonStateMachine& button_state_machine) const override;
 
     ButtonStateId get_start_state_id() const override;
 
-    unsigned long debounce_milliseconds = 20;
+    uint64_t debounce_milliseconds = 20U;
 };

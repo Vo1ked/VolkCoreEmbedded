@@ -1,12 +1,13 @@
-#include <Input/ButtonStateMachine/ButtonStateMachine.h>
 #include <Input/ButtonStateMachine/States/NoPressState.h>
+
+#include <Input/ButtonStateMachine/ButtonStateMachine.h>
 
 NoPressState::NoPressState(ButtonStateMachine& button_state_machine_arg)
     : ButtonState(button_state_machine_arg)
 {
 }
 
-void NoPressState::tick(unsigned long current_milliseconds)
+void NoPressState::tick(uint64_t current_milliseconds)
 {
     static_cast<void>(current_milliseconds);
 
