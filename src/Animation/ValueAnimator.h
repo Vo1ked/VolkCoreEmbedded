@@ -4,6 +4,7 @@
 #include <stdint.h>
 
 #include <Math/Ease.h>
+#include <Subscriptions/Subscriptions.h>
 #include <Timing/AsyncDelay.h>
 
 #ifdef __cplusplus
@@ -11,13 +12,7 @@ extern "C"
 {
 #endif
 
-typedef void (*value_animator_callback_t)(void* context, float value);
-
-typedef struct value_subscription_t
-{
-    void* context;
-    value_animator_callback_t callback;
-} value_subscription_t;
+typedef value_subscription_callback_t value_animator_callback_t;
 
 typedef struct value_animator_config_t
 {
@@ -56,7 +51,9 @@ struct value_animator_t
     bool initialized;
 };
 
-bool value_animator_init(value_animator_t* value_animator, const value_animator_config_t* configuration);
+bool value_animator_init(
+    value_animator_t* value_animator,
+    const value_animator_config_t* configuration);
 
 subscription_id_t value_animator_animate(
     value_animator_t* value_animator,

@@ -4,6 +4,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include <Subscriptions/Subscriptions.h>
 #include <Timing/TimeCounter.h>
 
 #ifdef __cplusplus
@@ -14,15 +15,8 @@ extern "C"
 #define ASYNC_DELAY_MAXIMUM_SUBSCRIPTIONS_COUNT 200U
 #define ASYNC_DELAY_SUBSCRIPTION_NAME_CAPACITY 64U
 
-typedef uint32_t subscription_id_t;
-typedef void (*async_delay_callback_t)(void* context);
+typedef subscription_callback_t async_delay_callback_t;
 typedef void (*async_delay_log_callback_t)(void* context, const char* message);
-
-typedef struct subscription_t
-{
-    void* context;
-    async_delay_callback_t callback;
-} subscription_t;
 
 typedef struct async_delay_config_t
 {
@@ -59,7 +53,9 @@ typedef struct async_delay_methods_t
         subscription_t subscription,
         const char* name);
 
-    bool (*unsubscribe)(async_delay_t* async_delay,subscription_id_t subscription_id);
+    bool (*unsubscribe)(
+        async_delay_t* async_delay,
+        subscription_id_t subscription_id);
 
     void (*tick)(async_delay_t* async_delay);
     void (*clear)(async_delay_t* async_delay);
@@ -69,7 +65,8 @@ struct async_delay_t
 {
     const async_delay_methods_t* methods;
     async_delay_config_t configuration;
-    async_delay_subscription_state_t subscriptions[ASYNC_DELAY_MAXIMUM_SUBSCRIPTIONS_COUNT];
+    async_delay_subscription_state_t subscriptions[
+        ASYNC_DELAY_MAXIMUM_SUBSCRIPTIONS_COUNT];
     size_t subscriptions_count;
     subscription_id_t last_subscription_id;
 };

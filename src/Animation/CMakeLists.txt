@@ -3,4 +3,8 @@ idf_component_register(
         "ValueAnimator.cpp"
     INCLUDE_DIRS
         ".."
+    REQUIRES
+        Math
+        Subscriptions
+        Timing
 )

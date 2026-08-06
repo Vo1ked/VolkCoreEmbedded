@@ -2,15 +2,17 @@ idf_component_register(
     SRCS
         "src/Timing/AsyncDelay.cpp"
         "src/Timing/EspTimerCounter.cpp"
-        "src/Output/AcceleratingChasePattern.cpp"
         "src/Output/Blink.cpp"
         "src/Output/PWM.cpp"
         "src/Math/Ease.cpp"
         "src/Animation/ValueAnimator.cpp"
+        "src/Input/Callibration.cpp"
+        "src/Input/LDR.cpp"
     INCLUDE_DIRS
         "src"
     REQUIRES
         esp_timer
         esp_driver_gpio
         esp_driver_ledc
+        esp_adc
 )

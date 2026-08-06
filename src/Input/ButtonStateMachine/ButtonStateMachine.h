@@ -6,7 +6,7 @@
 #include <Input/ButtonStateMachine/ButtonLocalData.h>
 #include <Input/ButtonStateMachine/ButtonConfig.h>
 #include <Input/ButtonStateMachine/ButtonStateTypes.h>
-#include <Events/Events.h>
+#include <Subscriptions/Subscriptions.hpp>
 
 #ifndef IRAM_ATTR
 #define IRAM_ATTR

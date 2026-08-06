@@ -1,7 +1,7 @@
 #pragma once
 
 #include <Input/ButtonStateMachine/ButtonStateTypes.h>
-#include <Events/Events.h>
+#include <Subscriptions/Subscriptions.hpp>
 
 class ButtonStateGraph;
 class ButtonStateMachine;
