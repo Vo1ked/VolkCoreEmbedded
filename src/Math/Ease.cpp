@@ -8,13 +8,11 @@ constexpr double pi = 3.14159265358979323846;
 
 double clamp_input(double input)
 {
-    if (input < 0.0)
-    {
+    if (input < 0.0) {
         return 0.0;
     }
 
-    if (input > 1.0)
-    {
+    if (input > 1.0) {
         return 1.0;
     }
 
