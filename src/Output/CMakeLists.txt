@@ -1,6 +1,5 @@
 idf_component_register(
     SRCS
-        "AcceleratingChasePattern.cpp"
         "Blink.cpp"
         "PWM.cpp"
     INCLUDE_DIRS
