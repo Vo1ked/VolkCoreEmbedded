@@ -15,19 +15,14 @@ void send_log(callibration_t* callibration, const char* message)
         return;
     }
 
-    callibration->configuration.log_subscription.callback(
-        callibration->configuration.log_subscription.context,
-        message);
+    callibration->configuration.log_subscription.callback(callibration->configuration.log_subscription.context, message);
 }
 
 void on_read_data(void* context);
 
 esp_err_t schedule_next_read(callibration_t* callibration)
 {
-    const subscription_t subscription = {
-        callibration,
-        on_read_data
-    };
+    const subscription_t subscription = { callibration, on_read_data };
 
     callibration->delay_subscription_id = async_delay_once(
         callibration->configuration.async_delay,
@@ -48,10 +43,7 @@ esp_err_t schedule_next_read(callibration_t* callibration)
 esp_err_t read_data(callibration_t* callibration)
 {
     int raw_value = 0;
-    const esp_err_t read_result = adc_oneshot_read(
-        callibration->configuration.adc_unit_handle,
-        callibration->configuration.adc_channel,
-        &raw_value);
+    const esp_err_t read_result = adc_oneshot_read(callibration->configuration.adc_unit_handle,  callibration->configuration.adc_channel, &raw_value);
 
     if (read_result != ESP_OK)
     {
@@ -68,9 +60,7 @@ esp_err_t read_data(callibration_t* callibration)
         return schedule_next_read(callibration);
     }
 
-    callibration->last_result = static_cast<int>(
-        callibration->current_sum /
-        static_cast<int64_t>(callibration->configuration.dimensions_count));
+    callibration->last_result = static_cast<int>(callibration->current_sum / static_cast<int64_t>(callibration->configuration.dimensions_count));
     callibration->is_running = false;
     send_log(callibration, "Callibration completed");
 
@@ -106,10 +96,7 @@ const callibration_methods_t callibration_methods = {
 };
 }
 
-extern "C" callibration_config_t callibration_default_configuration(
-    async_delay_t* async_delay,
-    adc_oneshot_unit_handle_t adc_unit_handle,
-    adc_channel_t adc_channel)
+extern "C" callibration_config_t callibration_default_configuration(async_delay_t* async_delay, adc_oneshot_unit_handle_t adc_unit_handle, adc_channel_t adc_channel)
 {
     callibration_config_t configuration = {};
     configuration.async_delay = async_delay;
@@ -122,9 +109,7 @@ extern "C" callibration_config_t callibration_default_configuration(
     return configuration;
 }
 
-extern "C" esp_err_t callibration_init(
-    callibration_t* callibration,
-    const callibration_config_t* configuration)
+extern "C" esp_err_t callibration_init(callibration_t* callibration, const callibration_config_t* configuration)
 {
     if (
         callibration == nullptr ||
@@ -136,14 +121,11 @@ extern "C" esp_err_t callibration_init(
         return ESP_ERR_INVALID_ARG;
     }
 
-    adc_oneshot_chan_cfg_t channel_configuration = {};
-    channel_configuration.bitwidth = configuration->bitwidth;
-    channel_configuration.atten = configuration->attenuation;
-
-    const esp_err_t configuration_result = adc_oneshot_config_channel(
-        configuration->adc_unit_handle,
-        configuration->adc_channel,
-        &channel_configuration);
+    adc_oneshot_chan_cfg_t channel_configuration = {
+    .bitwidth = configuration->bitwidth,
+    .atten = configuration->attenuation
+    };
+    const esp_err_t configuration_result = adc_oneshot_config_channel(configuration->adc_unit_handle, configuration->adc_channel, &channel_configuration);
 
     if (configuration_result != ESP_OK)
     {
@@ -157,9 +139,7 @@ extern "C" esp_err_t callibration_init(
     return ESP_OK;
 }
 
-extern "C" esp_err_t callibration_calibrate(
-    callibration_t* callibration,
-    integer_subscription_t on_end)
+extern "C" esp_err_t callibration_calibrate(callibration_t* callibration,integer_subscription_t on_end)
 {
     if (callibration == nullptr || !callibration->initialized)
     {
@@ -188,9 +168,7 @@ extern "C" esp_err_t callibration_stop(callibration_t* callibration)
 
     if (callibration->delay_subscription_id != 0U)
     {
-        async_delay_unsubscribe(
-            callibration->configuration.async_delay,
-            callibration->delay_subscription_id);
+        async_delay_unsubscribe(callibration->configuration.async_delay, callibration->delay_subscription_id);
         callibration->delay_subscription_id = 0U;
     }
 
@@ -201,9 +179,7 @@ extern "C" esp_err_t callibration_stop(callibration_t* callibration)
 
 extern "C" bool callibration_is_running(const callibration_t* callibration)
 {
-    return callibration != nullptr &&
-        callibration->initialized &&
-        callibration->is_running;
+    return callibration != nullptr && callibration->initialized && callibration->is_running;
 }
 
 extern "C" int callibration_get_last_result(const callibration_t* callibration)
@@ -211,16 +187,9 @@ extern "C" int callibration_get_last_result(const callibration_t* callibration)
     return callibration == nullptr ? 0 : callibration->last_result;
 }
 
-Callibration::Callibration(
-    AsyncDelay& async_delay,
-    adc_oneshot_unit_handle_t adc_unit_handle,
-    adc_channel_t adc_channel,
-    const CallibrationOptions& options)
+Callibration::Callibration(AsyncDelay& async_delay, adc_oneshot_unit_handle_t adc_unit_handle, adc_channel_t adc_channel, const CallibrationOptions& options)
 {
-    callibration_config_t configuration = callibration_default_configuration(
-        async_delay.native_handle(),
-        adc_unit_handle,
-        adc_channel);
+    callibration_config_t configuration = callibration_default_configuration(async_delay.native_handle(), adc_unit_handle, adc_channel);
     configuration.bitwidth = options.bitwidth;
     configuration.attenuation = options.attenuation;
     configuration.dimensions_count = options.dimensions_count;

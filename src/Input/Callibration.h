@@ -31,10 +31,7 @@ typedef struct callibration_t callibration_t;
 
 typedef struct callibration_methods_t
 {
-    esp_err_t (*calibrate)(
-        callibration_t* callibration,
-        integer_subscription_t on_end);
-
+    esp_err_t (*calibrate)(callibration_t* callibration, integer_subscription_t on_end);
     esp_err_t (*stop)(callibration_t* callibration);
     bool (*is_running)(const callibration_t* callibration);
     int (*get_last_result)(const callibration_t* callibration);
@@ -53,18 +50,11 @@ struct callibration_t
     bool is_running;
 };
 
-callibration_config_t callibration_default_configuration(
-    async_delay_t* async_delay,
-    adc_oneshot_unit_handle_t adc_unit_handle,
-    adc_channel_t adc_channel);
+callibration_config_t callibration_default_configuration(async_delay_t* async_delay, adc_oneshot_unit_handle_t adc_unit_handle, adc_channel_t adc_channel);
 
-esp_err_t callibration_init(
-    callibration_t* callibration,
-    const callibration_config_t* configuration);
+esp_err_t callibration_init(callibration_t* callibration, const callibration_config_t* configuration);
 
-esp_err_t callibration_calibrate(
-    callibration_t* callibration,
-    integer_subscription_t on_end);
+esp_err_t callibration_calibrate(callibration_t* callibration, integer_subscription_t on_end);
 
 esp_err_t callibration_stop(callibration_t* callibration);
 bool callibration_is_running(const callibration_t* callibration);

@@ -5,19 +5,13 @@
 
 namespace
 {
-esp_err_t configure_channel(
-    ldr_t* ldr,
-    adc_bitwidth_t bitwidth,
-    adc_atten_t attenuation)
+esp_err_t configure_channel(ldr_t* ldr,  adc_bitwidth_t bitwidth,  adc_atten_t attenuation)
 {
     adc_oneshot_chan_cfg_t channel_configuration = {};
     channel_configuration.bitwidth = bitwidth;
     channel_configuration.atten = attenuation;
 
-    return adc_oneshot_config_channel(
-        ldr->configuration.adc_unit_handle,
-        ldr->configuration.adc_channel,
-        &channel_configuration);
+    return adc_oneshot_config_channel(ldr->configuration.adc_unit_handle,ldr->configuration.adc_channel, &channel_configuration);
 }
 
 void on_value_changed(void* context)
@@ -53,27 +47,22 @@ const ldr_methods_t ldr_methods = {
 };
 }
 
-extern "C" ldr_config_t ldr_default_configuration(
-    async_delay_t* async_delay,
-    adc_oneshot_unit_handle_t adc_unit_handle,
-    adc_channel_t adc_channel)
+extern "C" ldr_config_t ldr_default_configuration(async_delay_t* async_delay, adc_oneshot_unit_handle_t adc_unit_handle, adc_channel_t adc_channel)
 {
-    ldr_config_t configuration = {};
-    configuration.async_delay = async_delay;
-    configuration.adc_unit_handle = adc_unit_handle;
-    configuration.adc_channel = adc_channel;
-    configuration.bitwidth = ADC_BITWIDTH_DEFAULT;
-    configuration.attenuation = ADC_ATTEN_DB_12;
-    configuration.check_interval_milliseconds = 10U;
+    ldr_config_t configuration = {
+    .async_delay = async_delay,
+    .adc_unit_handle = adc_unit_handle,
+    .adc_channel = adc_channel,
+    .bitwidth = ADC_BITWIDTH_DEFAULT,
+    .attenuation = ADC_ATTEN_DB_12,
+    .check_interval_milliseconds = 10U
+    };
     return configuration;
 }
 
-extern "C" esp_err_t ldr_init(
-    ldr_t* ldr,
-    const ldr_config_t* configuration)
+extern "C" esp_err_t ldr_init(ldr_t* ldr, const ldr_config_t* configuration)
 {
-    if (
-        ldr == nullptr ||
+    if (ldr == nullptr ||
         configuration == nullptr ||
         configuration->async_delay == nullptr ||
         configuration->adc_unit_handle == nullptr ||
@@ -101,14 +90,9 @@ extern "C" esp_err_t ldr_init(
     return ESP_OK;
 }
 
-extern "C" esp_err_t ldr_start(
-    ldr_t* ldr,
-    value_subscription_t on_value_changed_subscription)
+extern "C" esp_err_t ldr_start(ldr_t* ldr, value_subscription_t on_value_changed_subscription)
 {
-    if (
-        ldr == nullptr ||
-        !ldr->initialized ||
-        on_value_changed_subscription.callback == nullptr)
+    if (ldr == nullptr || !ldr->initialized || on_value_changed_subscription.callback == nullptr)
     {
         return ESP_ERR_INVALID_ARG;
     }
@@ -120,10 +104,7 @@ extern "C" esp_err_t ldr_start(
     }
 
     ldr->on_value_changed = on_value_changed_subscription;
-    const subscription_t subscription = {
-        ldr,
-        on_value_changed
-    };
+    const subscription_t subscription = {ldr, on_value_changed };
 
     ldr->delay_subscription_id = async_delay_every(
         ldr->configuration.async_delay,
@@ -143,9 +124,7 @@ extern "C" esp_err_t ldr_stop(ldr_t* ldr)
 
     if (ldr->delay_subscription_id != 0U)
     {
-        async_delay_unsubscribe(
-            ldr->configuration.async_delay,
-            ldr->delay_subscription_id);
+        async_delay_unsubscribe(ldr->configuration.async_delay, ldr->delay_subscription_id);
         ldr->delay_subscription_id = 0U;
     }
 
@@ -153,19 +132,14 @@ extern "C" esp_err_t ldr_stop(ldr_t* ldr)
     return ESP_OK;
 }
 
-extern "C" esp_err_t ldr_set_bitwidth(
-    ldr_t* ldr,
-    adc_bitwidth_t bitwidth)
+extern "C" esp_err_t ldr_set_bitwidth(ldr_t* ldr, adc_bitwidth_t bitwidth)
 {
     if (ldr == nullptr || !ldr->initialized)
     {
         return ESP_ERR_INVALID_ARG;
     }
 
-    const esp_err_t result = configure_channel(
-        ldr,
-        bitwidth,
-        ldr->configuration.attenuation);
+    const esp_err_t result = configure_channel(ldr, bitwidth, ldr->configuration.attenuation);
 
     if (result == ESP_OK)
     {
@@ -175,19 +149,14 @@ extern "C" esp_err_t ldr_set_bitwidth(
     return result;
 }
 
-extern "C" esp_err_t ldr_set_attenuation(
-    ldr_t* ldr,
-    adc_atten_t attenuation)
+extern "C" esp_err_t ldr_set_attenuation(ldr_t* ldr, adc_atten_t attenuation)
 {
     if (ldr == nullptr || !ldr->initialized)
     {
         return ESP_ERR_INVALID_ARG;
     }
 
-    const esp_err_t result = configure_channel(
-        ldr,
-        ldr->configuration.bitwidth,
-        attenuation);
+    const esp_err_t result = configure_channel(ldr, ldr->configuration.bitwidth,  attenuation);
 
     if (result == ESP_OK)
     {
@@ -209,16 +178,9 @@ extern "C" esp_err_t ldr_get_last_read_result(const ldr_t* ldr)
     return ldr == nullptr ? ESP_ERR_INVALID_ARG : ldr->last_read_result;
 }
 
-Ldr::Ldr(
-    AsyncDelay& async_delay,
-    adc_oneshot_unit_handle_t adc_unit_handle,
-    adc_channel_t adc_channel,
-    const LdrOptions& options)
+Ldr::Ldr(AsyncDelay& async_delay,adc_oneshot_unit_handle_t adc_unit_handle, adc_channel_t adc_channel, const LdrOptions& options)
 {
-    ldr_config_t configuration = ldr_default_configuration(
-        async_delay.native_handle(),
-        adc_unit_handle,
-        adc_channel);
+    ldr_config_t configuration = ldr_default_configuration(async_delay.native_handle(), adc_unit_handle, adc_channel);
     configuration.check_interval_milliseconds = options.check_interval_milliseconds;
     configuration.bitwidth = options.bitwidth;
     configuration.attenuation = options.attenuation;
