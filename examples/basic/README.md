@@ -1,6 +1,17 @@
 # Basic ESP-IDF example
 
-This is a standalone ESP-IDF project stored in the library repository. It does not link to `VolkCoreEmbedded`.
+This standalone ESP-IDF project connects the component collection from this repository and demonstrates the C API of every module.
+
+## Example pin assignment
+
+| Feature | ESP32-S3 pin |
+| --- | --- |
+| Blink output | GPIO2 |
+| Button input | GPIO4 |
+| ADC input for calibration and LDR | GPIO10 / ADC1 channel 9 |
+| PWM output | GPIO11 |
+
+Adjust the pins before flashing if your board uses them for other hardware.
 
 ## Build and run
 

@@ -1,0 +1,10 @@
+idf_component_register(
+    SRCS
+        "src/ValueAnimator.cpp"
+    INCLUDE_DIRS
+        "include"
+    REQUIRES
+        Math
+        Subscriptions
+        Timing
+)

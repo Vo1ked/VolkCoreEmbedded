@@ -3,4 +3,15 @@ idf_component_register(
         "main.c"
     INCLUDE_DIRS
         "."
+    REQUIRES
+        Animation
+        ButtonStateMachine
+        Input
+        Math
+        Output
+        Subscriptions
+        Timing
+        esp_adc
+        freertos
+        log
 )
