@@ -11,8 +11,7 @@ StartPressState::StartPressState(
 void StartPressState::enter()
 {
     ++data.total_click_count;
-    data.last_click_start_milliseconds =
-        button_state_machine.get_current_milliseconds();
+    data.last_click_start_milliseconds = button_state_machine.get_current_milliseconds();
     request_transition(button_event_ids::completed);
 }
 

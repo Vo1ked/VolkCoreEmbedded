@@ -3,9 +3,7 @@
 #include <Input/ButtonStateMachine/ButtonStateMachine.h>
 
 NoPressState::NoPressState(ButtonStateMachine& button_state_machine_arg)
-    : ButtonState(button_state_machine_arg)
-{
-}
+    : ButtonState(button_state_machine_arg){ }
 
 void NoPressState::tick(uint64_t current_milliseconds)
 {

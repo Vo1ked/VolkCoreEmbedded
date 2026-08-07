@@ -15,8 +15,7 @@ public:
     ButtonConfig(const ButtonConfig&) = delete;
     ButtonConfig& operator=(const ButtonConfig&) = delete;
 
-    virtual ButtonStateGraph create_state_graph(
-        ButtonStateMachine& button_state_machine) const = 0;
+    virtual ButtonStateGraph create_state_graph(ButtonStateMachine& button_state_machine) const = 0;
 
     virtual ButtonStateId get_start_state_id() const = 0;
 

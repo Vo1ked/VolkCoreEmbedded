@@ -7,10 +7,7 @@
 class LongPressState final : public ButtonState
 {
 public:
-    LongPressState(
-        ButtonStateMachine& button_state_machine_arg,
-        uint64_t duration_milliseconds_arg,
-        uint64_t debounce_milliseconds_arg);
+    LongPressState(ButtonStateMachine& button_state_machine_arg, uint64_t duration_milliseconds_arg, uint64_t debounce_milliseconds_arg);
 
     void tick(uint64_t current_milliseconds) override;
     const char* get_name() const override;

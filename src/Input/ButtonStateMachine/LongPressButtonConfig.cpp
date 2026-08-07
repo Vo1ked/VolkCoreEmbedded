@@ -22,48 +22,22 @@ LongPressButtonConfig::LongPressButtonConfig(
 {
 }
 
-ButtonStateGraph LongPressButtonConfig::create_state_graph(
-    ButtonStateMachine& button_state_machine) const
+ButtonStateGraph LongPressButtonConfig::create_state_graph(ButtonStateMachine& button_state_machine) const
 {
     ButtonStateGraph state_graph(button_state_machine);
 
-    const ButtonStateId no_press_state_id =
-        state_graph.add_state<NoPressState>();
-    const ButtonStateId start_press_state_id =
-        state_graph.add_state<StartPressState>();
-    const ButtonStateId long_press_state_id =
-        state_graph.add_state<LongPressState>(
-            long_press_duration,
-            debounce_milliseconds);
-    const ButtonStateId hold_state_id =
-        state_graph.add_state<HoldState>(debounce_milliseconds);
-    const ButtonStateId release_state_id =
-        state_graph.add_state<ReleaseState>();
+    const ButtonStateId no_press_state_id = state_graph.add_state<NoPressState>();
+    const ButtonStateId start_press_state_id = state_graph.add_state<StartPressState>();
+    const ButtonStateId long_press_state_id = state_graph.add_state<LongPressState>(long_press_duration, debounce_milliseconds);
+    const ButtonStateId hold_state_id = state_graph.add_state<HoldState>(debounce_milliseconds);
+    const ButtonStateId release_state_id = state_graph.add_state<ReleaseState>();
 
-    state_graph.add_transition(
-        no_press_state_id,
-        button_event_ids::pressed,
-        start_press_state_id);
-    state_graph.add_transition(
-        start_press_state_id,
-        button_event_ids::completed,
-        long_press_state_id);
-    state_graph.add_transition(
-        long_press_state_id,
-        button_event_ids::short_press,
-        release_state_id);
-    state_graph.add_transition(
-        long_press_state_id,
-        button_event_ids::long_press,
-        hold_state_id);
-    state_graph.add_transition(
-        hold_state_id,
-        button_event_ids::released,
-        release_state_id);
-    state_graph.add_transition(
-        release_state_id,
-        button_event_ids::completed,
-        no_press_state_id);
+    state_graph.add_transition(no_press_state_id,   button_event_ids::pressed,     start_press_state_id);
+    state_graph.add_transition(start_press_state_id,button_event_ids::completed,   long_press_state_id);
+    state_graph.add_transition(long_press_state_id, button_event_ids::short_press, release_state_id);
+    state_graph.add_transition(long_press_state_id, button_event_ids::long_press,  hold_state_id);
+    state_graph.add_transition(hold_state_id,       button_event_ids::released,    release_state_id);
+    state_graph.add_transition(release_state_id,    button_event_ids::completed,   no_press_state_id);
 
     return state_graph;
 }

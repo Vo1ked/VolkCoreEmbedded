@@ -7,9 +7,7 @@
 class HoldState final : public ButtonState
 {
 public:
-    explicit HoldState(
-        ButtonStateMachine& button_state_machine_arg,
-        uint64_t debounce_milliseconds_arg = 20U);
+    explicit HoldState(ButtonStateMachine& button_state_machine_arg, uint64_t debounce_milliseconds_arg = 20U);
 
     void tick(uint64_t current_milliseconds) override;
     const char* get_name() const override;

@@ -2,11 +2,8 @@
 
 #include <Input/ButtonStateMachine/ButtonStateMachine.h>
 
-HoldState::HoldState(
-    ButtonStateMachine& button_state_machine_arg,
-    uint64_t debounce_milliseconds_arg)
-    : ButtonState(button_state_machine_arg),
-      debounce_milliseconds(debounce_milliseconds_arg)
+HoldState::HoldState(ButtonStateMachine& button_state_machine_arg,  uint64_t debounce_milliseconds_arg)
+    : ButtonState(button_state_machine_arg), debounce_milliseconds(debounce_milliseconds_arg)
 {
 }
 

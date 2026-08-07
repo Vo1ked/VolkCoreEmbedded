@@ -2,20 +2,14 @@
 
 #include <Input/ButtonStateMachine/ButtonStateMachine.h>
 
-LongPressState::LongPressState(
-    ButtonStateMachine& button_state_machine_arg,
-    uint64_t duration_milliseconds_arg,
-    uint64_t debounce_milliseconds_arg)
+LongPressState::LongPressState(ButtonStateMachine& button_state_machine_arg,uint64_t duration_milliseconds_arg, uint64_t debounce_milliseconds_arg)
     : ButtonState(button_state_machine_arg),
       duration_milliseconds(duration_milliseconds_arg),
-      debounce_milliseconds(debounce_milliseconds_arg)
-{
-}
+      debounce_milliseconds(debounce_milliseconds_arg){ }
 
 void LongPressState::tick(uint64_t current_milliseconds)
 {
-    const uint64_t duration =
-        current_milliseconds - data.last_click_start_milliseconds;
+    const uint64_t duration = current_milliseconds - data.last_click_start_milliseconds;
 
     if (!button_state_machine.is_pressed() && duration < debounce_milliseconds)
     {

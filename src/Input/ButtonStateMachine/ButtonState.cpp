@@ -3,15 +3,11 @@
 
 ButtonState::ButtonState(ButtonStateMachine& button_state_machine_arg)
     : button_state_machine(button_state_machine_arg),
-      data(button_state_machine_arg.get_local_data())
-{
-}
+      data(button_state_machine_arg.get_local_data()){ }
 
 ButtonState::~ButtonState() = default;
 
-void ButtonState::enter()
-{
-}
+void ButtonState::enter(){ }
 
 void ButtonState::exit()
 {
@@ -24,10 +20,7 @@ void ButtonState::exit()
     can_be_disposed_flag = true;
 }
 
-void ButtonState::tick(uint64_t current_milliseconds)
-{
-    static_cast<void>(current_milliseconds);
-}
+void ButtonState::tick(uint64_t current_milliseconds){ }
 
 bool ButtonState::can_be_disposed() const
 {

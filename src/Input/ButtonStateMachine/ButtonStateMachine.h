@@ -15,10 +15,7 @@ extern "C"
 
 typedef struct button_state_machine_t button_state_machine_t;
 
-typedef void (*button_event_callback_t)(
-    void* context,
-    button_state_machine_t* button_state_machine,
-    button_event_id_t event_id);
+typedef void (*button_event_callback_t)(void* context, button_state_machine_t* button_state_machine, button_event_id_t event_id);
 
 typedef struct button_event_subscription_t
 {
@@ -42,20 +39,13 @@ typedef struct button_state_machine_methods_t
     esp_err_t (*start)(button_state_machine_t* button_state_machine);
     esp_err_t (*stop)(button_state_machine_t* button_state_machine);
     void (*tick)(button_state_machine_t* button_state_machine);
-    esp_err_t (*set_state)(
-        button_state_machine_t* button_state_machine,
-        button_state_id_t state_id);
-    esp_err_t (*request_transition)(
-        button_state_machine_t* button_state_machine,
-        button_event_id_t event_id);
+    esp_err_t (*set_state)(button_state_machine_t* button_state_machine, button_state_id_t state_id);
+    esp_err_t (*request_transition)(button_state_machine_t* button_state_machine, button_event_id_t event_id);
     bool (*is_started)(const button_state_machine_t* button_state_machine);
     bool (*is_pressed)(const button_state_machine_t* button_state_machine);
-    button_state_id_t (*get_current_state_id)(
-        const button_state_machine_t* button_state_machine);
-    button_event_id_t (*get_current_event_id)(
-        const button_state_machine_t* button_state_machine);
-    const char* (*get_current_state_name)(
-        const button_state_machine_t* button_state_machine);
+    button_state_id_t (*get_current_state_id)( const button_state_machine_t* button_state_machine);
+    button_event_id_t (*get_current_event_id)(const button_state_machine_t* button_state_machine);
+    const char* (*get_current_state_name)(const button_state_machine_t* button_state_machine);
 } button_state_machine_methods_t;
 
 struct button_state_machine_t
@@ -68,40 +58,28 @@ struct button_state_machine_t
     bool started;
 };
 
-button_state_machine_config_t button_state_machine_default_configuration(
-    gpio_num_t gpio_number);
+button_state_machine_config_t button_state_machine_default_configuration(gpio_num_t gpio_number);
 
-esp_err_t button_state_machine_init(
-    button_state_machine_t* button_state_machine,
-    const button_state_machine_config_t* configuration);
+esp_err_t button_state_machine_init(button_state_machine_t* button_state_machine, const button_state_machine_config_t* configuration);
 
 void button_state_machine_deinit(button_state_machine_t* button_state_machine);
 esp_err_t button_state_machine_start(button_state_machine_t* button_state_machine);
 esp_err_t button_state_machine_stop(button_state_machine_t* button_state_machine);
 void button_state_machine_tick(button_state_machine_t* button_state_machine);
 
-esp_err_t button_state_machine_set_state(
-    button_state_machine_t* button_state_machine,
-    button_state_id_t state_id);
+esp_err_t button_state_machine_set_state(button_state_machine_t* button_state_machine, button_state_id_t state_id);
 
-esp_err_t button_state_machine_request_transition(
-    button_state_machine_t* button_state_machine,
-    button_event_id_t event_id);
+esp_err_t button_state_machine_request_transition(button_state_machine_t* button_state_machine, button_event_id_t event_id);
 
-bool button_state_machine_is_started(
-    const button_state_machine_t* button_state_machine);
+bool button_state_machine_is_started(const button_state_machine_t* button_state_machine);
 
-bool button_state_machine_is_pressed(
-    const button_state_machine_t* button_state_machine);
+bool button_state_machine_is_pressed(const button_state_machine_t* button_state_machine);
 
-button_state_id_t button_state_machine_get_current_state_id(
-    const button_state_machine_t* button_state_machine);
+button_state_id_t button_state_machine_get_current_state_id(const button_state_machine_t* button_state_machine);
 
-button_event_id_t button_state_machine_get_current_event_id(
-    const button_state_machine_t* button_state_machine);
+button_event_id_t button_state_machine_get_current_event_id(const button_state_machine_t* button_state_machine);
 
-const char* button_state_machine_get_current_state_name(
-    const button_state_machine_t* button_state_machine);
+const char* button_state_machine_get_current_state_name(const button_state_machine_t* button_state_machine);
 
 #ifdef __cplusplus
 }
@@ -120,10 +98,7 @@ class ButtonStateGraph;
 class ButtonStateMachine
 {
 public:
-    explicit ButtonStateMachine(
-        gpio_num_t gpio_number_arg,
-        gpio_pull_mode_t pull_mode_arg = GPIO_PULLDOWN_ONLY,
-        uint32_t pressed_level_arg = 1U);
+    explicit ButtonStateMachine(gpio_num_t gpio_number_arg, gpio_pull_mode_t pull_mode_arg = GPIO_PULLDOWN_ONLY, uint32_t pressed_level_arg = 1U);
 
     ~ButtonStateMachine();
 
@@ -150,11 +125,7 @@ public:
 private:
     friend class ButtonState;
 
-    bool begin_graph(
-        ButtonStateGraph&& state_graph_arg,
-        ButtonStateId start_state_id,
-        ButtonSubscription callback);
-
+    bool begin_graph(ButtonStateGraph&& state_graph_arg, ButtonStateId start_state_id, ButtonSubscription callback);
     bool configure_gpio();
     bool register_interrupt();
     void unregister_interrupt();

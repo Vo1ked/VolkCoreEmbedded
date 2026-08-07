@@ -35,8 +35,7 @@ using ButtonStateId = button_state_id_t;
 using ButtonEventId = button_event_id_t;
 using ButtonStateTransition = button_state_transition_t;
 
-inline constexpr ButtonStateId invalid_button_state_id =
-    BUTTON_STATE_ID_INVALID;
+inline constexpr ButtonStateId invalid_button_state_id = BUTTON_STATE_ID_INVALID;
 
 namespace button_event_ids
 {

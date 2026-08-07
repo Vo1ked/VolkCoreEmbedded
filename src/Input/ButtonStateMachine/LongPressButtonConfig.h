@@ -9,8 +9,7 @@ class LongPressButtonConfig final : public ButtonConfig
 public:
     explicit LongPressButtonConfig(ButtonSubscription subscription_arg);
 
-    ButtonStateGraph create_state_graph(
-        ButtonStateMachine& button_state_machine) const override;
+    ButtonStateGraph create_state_graph(ButtonStateMachine& button_state_machine) const override;
 
     ButtonStateId get_start_state_id() const override;
 

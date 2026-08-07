@@ -1,11 +1,7 @@
 #include <Input/ButtonStateMachine/ButtonStateGraph.h>
 #include <Input/ButtonStateMachine/ButtonStateMachine.h>
 
-ButtonStateGraph::ButtonStateGraph(
-    ButtonStateMachine& button_state_machine_arg)
-    : button_state_machine(button_state_machine_arg)
-{
-}
+ButtonStateGraph::ButtonStateGraph(ButtonStateMachine& button_state_machine_arg): button_state_machine(button_state_machine_arg){ }
 
 ButtonStateGraph::~ButtonStateGraph() = default;
 
@@ -18,10 +14,7 @@ ButtonStateGraph::ButtonStateGraph(ButtonStateGraph&& other) noexcept
     other.next_state_id = 0U;
 }
 
-bool ButtonStateGraph::add_transition(
-    ButtonStateId source_state_id,
-    ButtonEventId event_id,
-    ButtonStateId target_state_id)
+bool ButtonStateGraph::add_transition(ButtonStateId source_state_id,ButtonEventId event_id, ButtonStateId target_state_id)
 {
     if (!contains_state(source_state_id) || !contains_state(target_state_id))
     {
@@ -30,9 +23,7 @@ bool ButtonStateGraph::add_transition(
 
     for (const ButtonStateTransition& transition : transitions)
     {
-        if (
-            transition.source_state_id == source_state_id &&
-            transition.event_id == event_id)
+        if (transition.source_state_id == source_state_id &&  transition.event_id == event_id)
         {
             return false;
         }
@@ -42,8 +33,7 @@ bool ButtonStateGraph::add_transition(
     return true;
 }
 
-bool ButtonStateGraph::belongs_to(
-    const ButtonStateMachine& button_state_machine_arg) const
+bool ButtonStateGraph::belongs_to(const ButtonStateMachine& button_state_machine_arg) const
 {
     return &button_state_machine == &button_state_machine_arg;
 }
@@ -53,10 +43,7 @@ bool ButtonStateGraph::contains_state(ButtonStateId state_id) const
     return find_state(state_id) != nullptr;
 }
 
-bool ButtonStateGraph::try_get_target_state_id(
-    ButtonStateId source_state_id,
-    ButtonEventId event_id,
-    ButtonStateId& target_state_id) const
+bool ButtonStateGraph::try_get_target_state_id(ButtonStateId source_state_id, ButtonEventId event_id, ButtonStateId& target_state_id) const
 {
     for (const ButtonStateTransition& transition : transitions)
     {

@@ -14,32 +14,25 @@
 
 namespace
 {
-ButtonStateMachine* get_native_instance(
-    button_state_machine_t* button_state_machine)
+ButtonStateMachine* get_native_instance(button_state_machine_t* button_state_machine)
 {
     return button_state_machine == nullptr
         ? nullptr
         : static_cast<ButtonStateMachine*>(button_state_machine->native_instance);
 }
 
-const ButtonStateMachine* get_native_instance(
-    const button_state_machine_t* button_state_machine)
+const ButtonStateMachine* get_native_instance(const button_state_machine_t* button_state_machine)
 {
     return button_state_machine == nullptr
         ? nullptr
         : static_cast<const ButtonStateMachine*>(button_state_machine->native_instance);
 }
 
-void forward_button_event(
-    void* context,
-    ButtonStateMachine& native_state_machine)
+void forward_button_event(void* context, ButtonStateMachine& native_state_machine)
 {
-    button_state_machine_t* button_state_machine =
-        static_cast<button_state_machine_t*>(context);
+    button_state_machine_t* button_state_machine = static_cast<button_state_machine_t*>(context);
 
-    if (
-        button_state_machine == nullptr ||
-        button_state_machine->configuration.event_subscription.callback == nullptr)
+    if (button_state_machine == nullptr || button_state_machine->configuration.event_subscription.callback == nullptr)
     {
         return;
     }
@@ -67,22 +60,20 @@ const button_state_machine_methods_t button_state_machine_methods = {
 extern "C" button_state_machine_config_t
 button_state_machine_default_configuration(gpio_num_t gpio_number)
 {
-    button_state_machine_config_t configuration = {};
-    configuration.gpio_number = gpio_number;
-    configuration.pull_mode = GPIO_PULLDOWN_ONLY;
-    configuration.pressed_level = 1U;
-    configuration.debounce_milliseconds = 20U;
-    configuration.long_press_milliseconds = 2000U;
-    configuration.enable_long_press = false;
+    button_state_machine_config_t configuration = {
+    .gpio_number = gpio_number,
+    .pull_mode = GPIO_PULLDOWN_ONLY,
+    .pressed_level = 1U,
+    .debounce_milliseconds = 20U,
+    .long_press_milliseconds = 2000U,
+    .enable_long_press = false
+    };
     return configuration;
 }
 
-extern "C" esp_err_t button_state_machine_init(
-    button_state_machine_t* button_state_machine,
-    const button_state_machine_config_t* configuration)
+extern "C" esp_err_t button_state_machine_init(button_state_machine_t* button_state_machine, const button_state_machine_config_t* configuration)
 {
-    if (
-        button_state_machine == nullptr ||
+    if (button_state_machine == nullptr ||
         configuration == nullptr ||
         !GPIO_IS_VALID_GPIO(configuration->gpio_number) ||
         configuration->pressed_level > 1U ||
@@ -90,7 +81,8 @@ extern "C" esp_err_t button_state_machine_init(
         (
             configuration->enable_long_press &&
             configuration->long_press_milliseconds <=
-                configuration->debounce_milliseconds))
+            configuration->debounce_milliseconds
+        ))
     {
         return ESP_ERR_INVALID_ARG;
     }
@@ -101,10 +93,7 @@ extern "C" esp_err_t button_state_machine_init(
     button_state_machine->last_result = ESP_OK;
 
     ButtonStateMachine* native_state_machine = new (std::nothrow)
-        ButtonStateMachine(
-            configuration->gpio_number,
-            configuration->pull_mode,
-            configuration->pressed_level);
+        ButtonStateMachine(configuration->gpio_number, configuration->pull_mode, configuration->pressed_level);
 
     if (native_state_machine == nullptr)
     {
@@ -117,30 +106,24 @@ extern "C" esp_err_t button_state_machine_init(
     return ESP_OK;
 }
 
-extern "C" void button_state_machine_deinit(
-    button_state_machine_t* button_state_machine)
+extern "C" void button_state_machine_deinit(button_state_machine_t* button_state_machine)
 {
     if (button_state_machine == nullptr)
     {
         return;
     }
 
-    ButtonStateMachine* native_state_machine =
-        get_native_instance(button_state_machine);
+    ButtonStateMachine* native_state_machine = get_native_instance(button_state_machine);
 
     delete native_state_machine;
     memset(button_state_machine, 0, sizeof(*button_state_machine));
 }
 
-extern "C" esp_err_t button_state_machine_start(
-    button_state_machine_t* button_state_machine)
+extern "C" esp_err_t button_state_machine_start(button_state_machine_t* button_state_machine)
 {
-    ButtonStateMachine* native_state_machine =
-        get_native_instance(button_state_machine);
+    ButtonStateMachine* native_state_machine = get_native_instance(button_state_machine);
 
-    if (
-        native_state_machine == nullptr ||
-        !button_state_machine->initialized)
+    if (native_state_machine == nullptr || !button_state_machine->initialized)
     {
         return ESP_ERR_INVALID_ARG;
     }
@@ -150,27 +133,21 @@ extern "C" esp_err_t button_state_machine_start(
         return ESP_ERR_INVALID_STATE;
     }
 
-    const ButtonSubscription subscription = {
-        button_state_machine,
-        forward_button_event
-    };
+    const ButtonSubscription subscription = {button_state_machine, forward_button_event};
 
     bool start_result = false;
 
     if (button_state_machine->configuration.enable_long_press)
     {
         LongPressButtonConfig configuration(subscription);
-        configuration.debounce_milliseconds =
-            button_state_machine->configuration.debounce_milliseconds;
-        configuration.long_press_duration =
-            button_state_machine->configuration.long_press_milliseconds;
+        configuration.debounce_milliseconds = button_state_machine->configuration.debounce_milliseconds;
+        configuration.long_press_duration = button_state_machine->configuration.long_press_milliseconds;
         start_result = native_state_machine->begin(configuration);
     }
     else
     {
         DefaultButtonConfig configuration(subscription);
-        configuration.debounce_milliseconds =
-            button_state_machine->configuration.debounce_milliseconds;
+        configuration.debounce_milliseconds = button_state_machine->configuration.debounce_milliseconds;
         start_result = native_state_machine->begin(configuration);
     }
 
@@ -179,15 +156,11 @@ extern "C" esp_err_t button_state_machine_start(
     return button_state_machine->last_result;
 }
 
-extern "C" esp_err_t button_state_machine_stop(
-    button_state_machine_t* button_state_machine)
+extern "C" esp_err_t button_state_machine_stop(button_state_machine_t* button_state_machine)
 {
-    ButtonStateMachine* native_state_machine =
-        get_native_instance(button_state_machine);
+    ButtonStateMachine* native_state_machine = get_native_instance(button_state_machine);
 
-    if (
-        native_state_machine == nullptr ||
-        !button_state_machine->initialized)
+    if (native_state_machine == nullptr || !button_state_machine->initialized)
     {
         return ESP_ERR_INVALID_ARG;
     }
@@ -198,32 +171,21 @@ extern "C" esp_err_t button_state_machine_stop(
     return ESP_OK;
 }
 
-extern "C" void button_state_machine_tick(
-    button_state_machine_t* button_state_machine)
+extern "C" void button_state_machine_tick(button_state_machine_t* button_state_machine)
 {
-    ButtonStateMachine* native_state_machine =
-        get_native_instance(button_state_machine);
+    ButtonStateMachine* native_state_machine = get_native_instance(button_state_machine);
 
-    if (
-        native_state_machine != nullptr &&
-        button_state_machine->initialized &&
-        button_state_machine->started)
+    if (native_state_machine != nullptr &&button_state_machine->initialized &&  button_state_machine->started)
     {
         native_state_machine->tick();
     }
 }
 
-extern "C" esp_err_t button_state_machine_set_state(
-    button_state_machine_t* button_state_machine,
-    button_state_id_t state_id)
+extern "C" esp_err_t button_state_machine_set_state(button_state_machine_t* button_state_machine, button_state_id_t state_id)
 {
-    ButtonStateMachine* native_state_machine =
-        get_native_instance(button_state_machine);
+    ButtonStateMachine* native_state_machine = get_native_instance(button_state_machine);
 
-    if (
-        native_state_machine == nullptr ||
-        !button_state_machine->initialized ||
-        !button_state_machine->started)
+    if (native_state_machine == nullptr || !button_state_machine->initialized || !button_state_machine->started)
     {
         return ESP_ERR_INVALID_STATE;
     }
@@ -233,17 +195,11 @@ extern "C" esp_err_t button_state_machine_set_state(
     return button_state_machine->last_result;
 }
 
-extern "C" esp_err_t button_state_machine_request_transition(
-    button_state_machine_t* button_state_machine,
-    button_event_id_t event_id)
+extern "C" esp_err_t button_state_machine_request_transition(button_state_machine_t* button_state_machine, button_event_id_t event_id)
 {
-    ButtonStateMachine* native_state_machine =
-        get_native_instance(button_state_machine);
+    ButtonStateMachine* native_state_machine = get_native_instance(button_state_machine);
 
-    if (
-        native_state_machine == nullptr ||
-        !button_state_machine->initialized ||
-        !button_state_machine->started)
+    if ( native_state_machine == nullptr ||!button_state_machine->initialized ||  !button_state_machine->started)
     {
         return ESP_ERR_INVALID_STATE;
     }
@@ -253,11 +209,9 @@ extern "C" esp_err_t button_state_machine_request_transition(
     return button_state_machine->last_result;
 }
 
-extern "C" bool button_state_machine_is_started(
-    const button_state_machine_t* button_state_machine)
+extern "C" bool button_state_machine_is_started(const button_state_machine_t* button_state_machine)
 {
-    const ButtonStateMachine* native_state_machine =
-        get_native_instance(button_state_machine);
+    const ButtonStateMachine* native_state_machine = get_native_instance(button_state_machine);
 
     return native_state_machine != nullptr &&
         button_state_machine->initialized &&
@@ -265,65 +219,47 @@ extern "C" bool button_state_machine_is_started(
         native_state_machine->is_started_state_machine();
 }
 
-extern "C" bool button_state_machine_is_pressed(
-    const button_state_machine_t* button_state_machine)
+extern "C" bool button_state_machine_is_pressed(const button_state_machine_t* button_state_machine)
 {
-    const ButtonStateMachine* native_state_machine =
-        get_native_instance(button_state_machine);
+    const ButtonStateMachine* native_state_machine = get_native_instance(button_state_machine);
 
-    return native_state_machine != nullptr &&
-        button_state_machine->started &&
-        native_state_machine->is_pressed();
+    return native_state_machine != nullptr && button_state_machine->started && native_state_machine->is_pressed();
 }
 
-extern "C" button_state_id_t button_state_machine_get_current_state_id(
-    const button_state_machine_t* button_state_machine)
+extern "C" button_state_id_t button_state_machine_get_current_state_id(const button_state_machine_t* button_state_machine)
 {
-    const ButtonStateMachine* native_state_machine =
-        get_native_instance(button_state_machine);
+    const ButtonStateMachine* native_state_machine = get_native_instance(button_state_machine);
 
     return native_state_machine == nullptr
         ? BUTTON_STATE_ID_INVALID
         : native_state_machine->get_current_state_id();
 }
 
-extern "C" button_event_id_t button_state_machine_get_current_event_id(
-    const button_state_machine_t* button_state_machine)
+extern "C" button_event_id_t button_state_machine_get_current_event_id(const button_state_machine_t* button_state_machine)
 {
-    const ButtonStateMachine* native_state_machine =
-        get_native_instance(button_state_machine);
+    const ButtonStateMachine* native_state_machine = get_native_instance(button_state_machine);
 
     return native_state_machine == nullptr
         ? static_cast<button_event_id_t>(BUTTON_EVENT_COMPLETED)
         : native_state_machine->get_current_event_id();
 }
 
-extern "C" const char* button_state_machine_get_current_state_name(
-    const button_state_machine_t* button_state_machine)
+extern "C" const char* button_state_machine_get_current_state_name(const button_state_machine_t* button_state_machine)
 {
-    const ButtonStateMachine* native_state_machine =
-        get_native_instance(button_state_machine);
+    const ButtonStateMachine* native_state_machine = get_native_instance(button_state_machine);
 
     if (native_state_machine == nullptr)
     {
         return nullptr;
     }
 
-    const ButtonState* current_state =
-        native_state_machine->get_current_state();
+    const ButtonState* current_state = native_state_machine->get_current_state();
 
     return current_state == nullptr ? nullptr : current_state->get_name();
 }
 
-ButtonStateMachine::ButtonStateMachine(
-    gpio_num_t gpio_number_arg,
-    gpio_pull_mode_t pull_mode_arg,
-    uint32_t pressed_level_arg)
-    : gpio_number(gpio_number_arg),
-      pull_mode(pull_mode_arg),
-      pressed_level(pressed_level_arg)
-{
-}
+ButtonStateMachine::ButtonStateMachine(gpio_num_t gpio_number_arg, gpio_pull_mode_t pull_mode_arg, uint32_t pressed_level_arg)
+    : gpio_number(gpio_number_arg), pull_mode(pull_mode_arg), pressed_level(pressed_level_arg){ }
 
 ButtonStateMachine::~ButtonStateMachine()
 {
@@ -332,22 +268,14 @@ ButtonStateMachine::~ButtonStateMachine()
 
 bool ButtonStateMachine::begin(const ButtonConfig& configuration)
 {
-    ButtonStateGraph state_graph_value =
-        configuration.create_state_graph(*this);
+    ButtonStateGraph state_graph_value = configuration.create_state_graph(*this);
 
-    return begin_graph(
-        std::move(state_graph_value),
-        configuration.get_start_state_id(),
-        configuration.get_subscription());
+    return begin_graph(std::move(state_graph_value), configuration.get_start_state_id(),  configuration.get_subscription());
 }
 
-bool ButtonStateMachine::begin_graph(
-    ButtonStateGraph&& state_graph_arg,
-    ButtonStateId start_state_id,
-    ButtonSubscription callback)
+bool ButtonStateMachine::begin_graph(ButtonStateGraph&& state_graph_arg,  ButtonStateId start_state_id, ButtonSubscription callback)
 {
-    if (
-        is_started ||
+    if (is_started ||
         !state_graph_arg.belongs_to(*this) ||
         !state_graph_arg.contains_state(start_state_id) ||
         !configure_gpio())
@@ -355,8 +283,7 @@ bool ButtonStateMachine::begin_graph(
         return false;
     }
 
-    state_graph = std::make_unique<ButtonStateGraph>(
-        std::move(state_graph_arg));
+    state_graph = std::make_unique<ButtonStateGraph>(std::move(state_graph_arg));
     subscription = callback;
     is_pressed_flag = is_pressed_pin_level(gpio_get_level(gpio_number));
     has_pending_interrupt = false;
@@ -498,22 +425,17 @@ bool ButtonStateMachine::configure_gpio()
         return false;
     }
 
-    gpio_config_t gpio_configuration = {};
-    gpio_configuration.pin_bit_mask =
-        1ULL << static_cast<uint32_t>(gpio_number);
-    gpio_configuration.mode = GPIO_MODE_INPUT;
-    gpio_configuration.pull_up_en =
-        pull_mode == GPIO_PULLUP_ONLY ||
-        pull_mode == GPIO_PULLUP_PULLDOWN
+    gpio_config_t gpio_configuration = {
+    gpio_configuration.pin_bit_mask = 1ULL << static_cast<uint32_t>(gpio_number),
+    gpio_configuration.mode = GPIO_MODE_INPUT,
+    gpio_configuration.pull_up_en = pull_mode == GPIO_PULLUP_ONLY ||  pull_mode == GPIO_PULLUP_PULLDOWN
         ? GPIO_PULLUP_ENABLE
-        : GPIO_PULLUP_DISABLE;
-    gpio_configuration.pull_down_en =
-        pull_mode == GPIO_PULLDOWN_ONLY ||
-        pull_mode == GPIO_PULLUP_PULLDOWN
+        : GPIO_PULLUP_DISABLE,
+    gpio_configuration.pull_down_en = pull_mode == GPIO_PULLDOWN_ONLY || pull_mode == GPIO_PULLUP_PULLDOWN
         ? GPIO_PULLDOWN_ENABLE
-        : GPIO_PULLDOWN_DISABLE;
-    gpio_configuration.intr_type = GPIO_INTR_ANYEDGE;
-
+        : GPIO_PULLDOWN_DISABLE,
+    gpio_configuration.intr_type = GPIO_INTR_ANYEDGE
+    };
     return gpio_config(&gpio_configuration) == ESP_OK;
 }
 
@@ -521,17 +443,12 @@ bool ButtonStateMachine::register_interrupt()
 {
     const esp_err_t install_result = gpio_install_isr_service(0);
 
-    if (
-        install_result != ESP_OK &&
-        install_result != ESP_ERR_INVALID_STATE)
+    if (install_result != ESP_OK && install_result != ESP_ERR_INVALID_STATE)
     {
         return false;
     }
 
-    return gpio_isr_handler_add(
-        gpio_number,
-        on_pin_voltage_changed_interrupt,
-        this) == ESP_OK;
+    return gpio_isr_handler_add(gpio_number, on_pin_voltage_changed_interrupt, this) == ESP_OK;
 }
 
 void ButtonStateMachine::unregister_interrupt()
@@ -541,8 +458,7 @@ void ButtonStateMachine::unregister_interrupt()
 
 void ButtonStateMachine::on_pin_voltage_changed_interrupt(void* context)
 {
-    ButtonStateMachine* button_state_machine =
-        static_cast<ButtonStateMachine*>(context);
+    ButtonStateMachine* button_state_machine = static_cast<ButtonStateMachine*>(context);
 
     if (button_state_machine != nullptr)
     {
