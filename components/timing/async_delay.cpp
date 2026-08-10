@@ -43,7 +43,11 @@ bool find_subscription_index(const async_delay_t* async_delay, subscription_id_t
     {
         if (async_delay->subscriptions[i].subscription_id == subscription_id)
         {
-            *subscription_index = i;
+            if (subscription_index != nullptr)
+            {
+                *subscription_index = i;
+            }
+
             return true;
         }
     }
@@ -55,11 +59,12 @@ subscription_id_t create_subscription_id(async_delay_t* async_delay)
 {
     async_delay->last_subscription_id++;
 
-    if (!find_subscription_index(async_delay, async_delay->last_subscription_id,0))
+    if (!find_subscription_index(async_delay, async_delay->last_subscription_id, nullptr))
     {
         return async_delay->last_subscription_id;
     }
-    else{
+    else
+    {
         return create_subscription_id(async_delay);
     }
 }
@@ -71,7 +76,7 @@ void remove_at(async_delay_t* async_delay, size_t subscription_index)
         return;
     }
 
-    for (size_t i = subscription_index;i + 1U < async_delay->subscriptions_count; i++)
+    for (size_t i = subscription_index; i + 1U < async_delay->subscriptions_count; i++)
     {
         async_delay->subscriptions[i] = async_delay->subscriptions[i + 1U];
     }
@@ -96,12 +101,12 @@ subscription_id_t subscribe(async_delay_t* async_delay, uint64_t delay_milliseco
         return 0U;
     }
 
-    async_delay_subscription_state_t& subscription_state =async_delay->subscriptions[async_delay->subscriptions_count];
+    async_delay_subscription_state_t& subscription_state = async_delay->subscriptions[async_delay->subscriptions_count];
 
     subscription_state.subscription_id = create_subscription_id(async_delay);
     subscription_state.delay_milliseconds = delay_milliseconds;
     subscription_state.start_time_milliseconds = async_delay->configuration.time_counter.get_milliseconds(
-            async_delay->configuration.time_counter.context);
+        async_delay->configuration.time_counter.context);
     subscription_state.subscription = subscription;
     subscription_state.is_repeat = is_repeat;
 
@@ -158,12 +163,12 @@ extern "C" subscription_id_t async_delay_once(async_delay_t* async_delay, uint64
     return subscribe(async_delay, delay_milliseconds, subscription, false, name);
 }
 
-extern "C" subscription_id_t async_delay_every(async_delay_t* async_delay,uint64_t delay_milliseconds, subscription_t subscription, const char* name)
+extern "C" subscription_id_t async_delay_every(async_delay_t* async_delay, uint64_t delay_milliseconds, subscription_t subscription, const char* name)
 {
     return subscribe(async_delay, delay_milliseconds, subscription, true, name);
 }
 
-extern "C" bool async_delay_unsubscribe(async_delay_t* async_delay,subscription_id_t subscription_id)
+extern "C" bool async_delay_unsubscribe(async_delay_t* async_delay, subscription_id_t subscription_id)
 {
     size_t subscription_index = 0U;
     if (!find_subscription_index(async_delay, subscription_id, &subscription_index))
@@ -172,7 +177,7 @@ extern "C" bool async_delay_unsubscribe(async_delay_t* async_delay,subscription_
     }
 
     char message[96];
-    snprintf(message,sizeof(message), "Subscription %s removed", async_delay->subscriptions[subscription_index].name);
+    snprintf(message, sizeof(message), "Subscription %s removed", async_delay->subscriptions[subscription_index].name);
     send_log(async_delay, message);
 
     remove_at(async_delay, subscription_index);
@@ -187,7 +192,7 @@ extern "C" void async_delay_tick(async_delay_t* async_delay)
     }
 
     const uint64_t current_time_milliseconds = async_delay->configuration.time_counter.get_milliseconds(
-            async_delay->configuration.time_counter.context);
+        async_delay->configuration.time_counter.context);
 
     subscription_id_t ready_subscription_ids[ASYNC_DELAY_MAXIMUM_SUBSCRIPTIONS_COUNT];
     size_t ready_subscriptions_count = 0U;
@@ -211,7 +216,7 @@ extern "C" void async_delay_tick(async_delay_t* async_delay)
             continue;
         }
 
-        async_delay_subscription_state_t& subscription_state =async_delay->subscriptions[subscription_index];
+        async_delay_subscription_state_t& subscription_state = async_delay->subscriptions[subscription_index];
 
         const subscription_t subscription = subscription_state.subscription;
 
@@ -238,7 +243,8 @@ extern "C" void async_delay_clear(async_delay_t* async_delay)
     async_delay->subscriptions_count = 0U;
 }
 
-AsyncDelay::AsyncDelay(time_counter& time_counter_arg, const AsyncDelayOptions& options) : time_counter(time_counter_arg)
+AsyncDelay::AsyncDelay(time_counter& time_counter_arg, const AsyncDelayOptions& options)
+    : counter(time_counter_arg)
 {
     const async_delay_config_t configuration = {
         time_counter_t{this, get_time_milliseconds},

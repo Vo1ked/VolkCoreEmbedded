@@ -2,8 +2,7 @@
 
 #include <button_state_machine.h>
 
-StartPressState::StartPressState(
-    ButtonStateMachine& button_state_machine_arg)
+StartPressState::StartPressState(ButtonStateMachine& button_state_machine_arg)
     : ButtonState(button_state_machine_arg)
 {
 }

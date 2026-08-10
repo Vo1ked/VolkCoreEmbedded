@@ -57,17 +57,15 @@ const button_state_machine_methods_t button_state_machine_methods = {
 };
 }
 
-extern "C" button_state_machine_config_t
-button_state_machine_default_configuration(gpio_num_t gpio_number)
+extern "C" button_state_machine_config_t button_state_machine_default_configuration(gpio_num_t gpio_number)
 {
-    button_state_machine_config_t configuration = {
-    .gpio_number = gpio_number,
-    .pull_mode = GPIO_PULLDOWN_ONLY,
-    .pressed_level = 1U,
-    .debounce_milliseconds = 20U,
-    .long_press_milliseconds = 2000U,
-    .enable_long_press = false
-    };
+    button_state_machine_config_t configuration = {};
+    configuration.gpio_number = gpio_number;
+    configuration.pull_mode = GPIO_PULLDOWN_ONLY;
+    configuration.pressed_level = 1U;
+    configuration.debounce_milliseconds = 20U;
+    configuration.long_press_milliseconds = 2000U;
+    configuration.enable_long_press = false;
     return configuration;
 }
 
@@ -425,17 +423,16 @@ bool ButtonStateMachine::configure_gpio()
         return false;
     }
 
-    gpio_config_t gpio_configuration = {
-    gpio_configuration.pin_bit_mask = 1ULL << static_cast<uint32_t>(gpio_number),
-    gpio_configuration.mode = GPIO_MODE_INPUT,
-    gpio_configuration.pull_up_en = pull_mode == GPIO_PULLUP_ONLY ||  pull_mode == GPIO_PULLUP_PULLDOWN
+    gpio_config_t gpio_configuration = {};
+    gpio_configuration.pin_bit_mask = 1ULL << static_cast<uint32_t>(gpio_number);
+    gpio_configuration.mode = GPIO_MODE_INPUT;
+    gpio_configuration.pull_up_en = pull_mode == GPIO_PULLUP_ONLY || pull_mode == GPIO_PULLUP_PULLDOWN
         ? GPIO_PULLUP_ENABLE
-        : GPIO_PULLUP_DISABLE,
+        : GPIO_PULLUP_DISABLE;
     gpio_configuration.pull_down_en = pull_mode == GPIO_PULLDOWN_ONLY || pull_mode == GPIO_PULLUP_PULLDOWN
         ? GPIO_PULLDOWN_ENABLE
-        : GPIO_PULLDOWN_DISABLE,
-    gpio_configuration.intr_type = GPIO_INTR_ANYEDGE
-    };
+        : GPIO_PULLDOWN_DISABLE;
+    gpio_configuration.intr_type = GPIO_INTR_ANYEDGE;
     return gpio_config(&gpio_configuration) == ESP_OK;
 }
 

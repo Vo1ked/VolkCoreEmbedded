@@ -17,11 +17,7 @@ public:
 class Ldr
 {
 public:
-    explicit Ldr(
-        AsyncDelay& async_delay,
-        adc_oneshot_unit_handle_t adc_unit_handle,
-        adc_channel_t adc_channel,
-        const LdrOptions& options = LdrOptions{});
+    explicit Ldr(AsyncDelay& async_delay, adc_oneshot_unit_handle_t adc_unit_handle, adc_channel_t adc_channel, const LdrOptions& options = LdrOptions{});
 
     ~Ldr();
 

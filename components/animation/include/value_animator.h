@@ -51,9 +51,7 @@ struct value_animator_t
     bool initialized;
 };
 
-bool value_animator_init(
-    value_animator_t* value_animator,
-    const value_animator_config_t* configuration);
+bool value_animator_init(value_animator_t* value_animator, const value_animator_config_t* configuration);
 
 subscription_id_t value_animator_animate(
     value_animator_t* value_animator,

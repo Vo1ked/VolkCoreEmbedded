@@ -21,11 +21,7 @@ class Callibration
 public:
     using Callback = void (*)(int result);
 
-    explicit Callibration(
-        AsyncDelay& async_delay,
-        adc_oneshot_unit_handle_t adc_unit_handle,
-        adc_channel_t adc_channel,
-        const CallibrationOptions& options = CallibrationOptions{});
+    explicit Callibration(AsyncDelay& async_delay, adc_oneshot_unit_handle_t adc_unit_handle, adc_channel_t adc_channel, const CallibrationOptions& options = CallibrationOptions{});
 
     ~Callibration();
 

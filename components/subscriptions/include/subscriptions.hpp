@@ -11,9 +11,7 @@ using ValueCallback = value_subscription_callback_t;
 using Subscription = subscription_t;
 using ValueSubscription = value_subscription_t;
 
-using ButtonEventCallback = void (*)(
-    void* context,
-    ButtonStateMachine& state_machine);
+using ButtonEventCallback = void (*)(void* context, ButtonStateMachine& state_machine);
 
 struct ButtonSubscription
 {

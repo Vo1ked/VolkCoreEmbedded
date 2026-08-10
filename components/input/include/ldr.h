@@ -45,10 +45,7 @@ struct ldr_t
     bool initialized;
 };
 
-ldr_config_t ldr_default_configuration(
-    async_delay_t* async_delay,
-    adc_oneshot_unit_handle_t adc_unit_handle,
-    adc_channel_t adc_channel);
+ldr_config_t ldr_default_configuration(async_delay_t* async_delay, adc_oneshot_unit_handle_t adc_unit_handle, adc_channel_t adc_channel);
 
 esp_err_t ldr_init(ldr_t* ldr, const ldr_config_t* configuration);
 esp_err_t ldr_start(ldr_t* ldr, value_subscription_t on_value_changed);

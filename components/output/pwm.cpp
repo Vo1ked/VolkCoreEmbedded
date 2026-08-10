@@ -54,14 +54,12 @@ extern "C" esp_err_t pwm_init(pwm_t* pwm, const pwm_config_t* configuration)
     pwm->configuration = *configuration;
     pwm->maximum_level = maximum_level;
 
-    ledc_timer_config_t timer_configuration = 
-        {
-        .speed_mode = configuration->speed_mode,
-        .duty_resolution = configuration->duty_resolution,
-        .timer_num = configuration->timer,
-        .freq_hz = configuration->frequency_hertz,
-        .clk_cfg = configuration->clock_source 
-    };
+    ledc_timer_config_t timer_configuration = {};
+    timer_configuration.speed_mode = configuration->speed_mode;
+    timer_configuration.duty_resolution = configuration->duty_resolution;
+    timer_configuration.timer_num = configuration->timer;
+    timer_configuration.freq_hz = configuration->frequency_hertz;
+    timer_configuration.clk_cfg = configuration->clock_source;
 
     const esp_err_t timer_result = ledc_timer_config(&timer_configuration);
     if (timer_result != ESP_OK)
@@ -69,16 +67,15 @@ extern "C" esp_err_t pwm_init(pwm_t* pwm, const pwm_config_t* configuration)
         return timer_result;
     }
 
-    ledc_channel_config_t channel_configuration = {
-    .gpio_num = static_cast<int>(configuration->gpio_number),
-    .speed_mode = configuration->speed_mode,
-    .channel = configuration->channel,
-    .intr_type = LEDC_INTR_DISABLE,
-    .timer_sel = configuration->timer,
-    .duty = 0U,
-    .hpoint = 0U,
-    .flags.output_invert = configuration->output_invert ? 1U : 0U
-    };
+    ledc_channel_config_t channel_configuration = {};
+    channel_configuration.gpio_num = static_cast<int>(configuration->gpio_number);
+    channel_configuration.speed_mode = configuration->speed_mode;
+    channel_configuration.channel = configuration->channel;
+    channel_configuration.intr_type = LEDC_INTR_DISABLE;
+    channel_configuration.timer_sel = configuration->timer;
+    channel_configuration.duty = 0U;
+    channel_configuration.hpoint = 0U;
+    channel_configuration.flags.output_invert = configuration->output_invert ? 1U : 0U;
 
     const esp_err_t channel_result = ledc_channel_config(&channel_configuration);
     if (channel_result != ESP_OK)

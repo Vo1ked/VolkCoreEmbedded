@@ -66,9 +66,7 @@ const value_animator_methods_t value_animator_methods = {
 };
 }
 
-extern "C" bool value_animator_init(
-    value_animator_t* value_animator,
-    const value_animator_config_t* configuration)
+extern "C" bool value_animator_init(value_animator_t* value_animator, const value_animator_config_t* configuration)
 {
     if (
         value_animator == nullptr ||

@@ -44,7 +44,7 @@ typedef struct async_delay_methods_t
     subscription_id_t (*once)(async_delay_t* async_delay, uint64_t delay_milliseconds, subscription_t subscription, const char* name);
     subscription_id_t (*every)(async_delay_t* async_delay, uint64_t delay_milliseconds, subscription_t subscription, const char* name);
 
-    bool (*unsubscribe)( async_delay_t* async_delay, subscription_id_t subscription_id);
+    bool (*unsubscribe)(async_delay_t* async_delay, subscription_id_t subscription_id);
     void (*tick)(async_delay_t* async_delay);
     void (*clear)(async_delay_t* async_delay);
     
@@ -61,7 +61,7 @@ struct async_delay_t
 };
 
 bool async_delay_init(async_delay_t* async_delay, const async_delay_config_t* configuration);
-subscription_id_t async_delay_once(async_delay_t* async_delay, int64_t delay_milliseconds, subscription_t subscription, const char* name);
+subscription_id_t async_delay_once(async_delay_t* async_delay, uint64_t delay_milliseconds, subscription_t subscription, const char* name);
 subscription_id_t async_delay_every(async_delay_t* async_delay, uint64_t delay_milliseconds, subscription_t subscription, const char* name);
 bool async_delay_unsubscribe(async_delay_t* async_delay, subscription_id_t subscription_id);
 void async_delay_tick(async_delay_t* async_delay);

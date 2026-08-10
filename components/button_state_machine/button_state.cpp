@@ -20,7 +20,10 @@ void ButtonState::exit()
     can_be_disposed_flag = true;
 }
 
-void ButtonState::tick(uint64_t current_milliseconds){ }
+void ButtonState::tick(uint64_t current_milliseconds)
+{
+    (void)current_milliseconds;
+}
 
 bool ButtonState::can_be_disposed() const
 {

@@ -9,8 +9,7 @@ struct AsyncDelayOptions
 public:
     void* log_context = nullptr;
     async_delay_log_callback_t log_callback = nullptr;
-    size_t maximum_subscriptions_count =
-        ASYNC_DELAY_MAXIMUM_SUBSCRIPTIONS_COUNT;
+    size_t maximum_subscriptions_count = ASYNC_DELAY_MAXIMUM_SUBSCRIPTIONS_COUNT;
     bool enable_logs = false;
 };
 
@@ -21,20 +20,12 @@ public:
     using Subscription = subscription_t;
     using SubscriptionId = subscription_id_t;
 
-    explicit AsyncDelay(
-        time_counter& time_counter_arg,
-        const AsyncDelayOptions& options = AsyncDelayOptions{});
+    explicit AsyncDelay(time_counter& time_counter_arg, const AsyncDelayOptions& options = AsyncDelayOptions{});
 
-    SubscriptionId once(
-        uint64_t delay_milliseconds,
-        Subscription subscription,
-        const char* name = nullptr);
+    SubscriptionId once(uint64_t delay_milliseconds, Subscription subscription, const char* name = nullptr);
 
     template<typename SubscriptionType>
-    SubscriptionId once(
-        uint64_t delay_milliseconds,
-        const SubscriptionType& subscription,
-        const char* name = nullptr)
+    SubscriptionId once(uint64_t delay_milliseconds, const SubscriptionType& subscription, const char* name = nullptr)
     {
         return once(
             delay_milliseconds,
@@ -42,16 +33,10 @@ public:
             name);
     }
 
-    SubscriptionId every(
-        uint64_t delay_milliseconds,
-        Subscription subscription,
-        const char* name = nullptr);
+    SubscriptionId every(uint64_t delay_milliseconds, Subscription subscription, const char* name = nullptr);
 
     template<typename SubscriptionType>
-    SubscriptionId every(
-        uint64_t delay_milliseconds,
-        const SubscriptionType& subscription,
-        const char* name = nullptr)
+    SubscriptionId every(uint64_t delay_milliseconds, const SubscriptionType& subscription, const char* name = nullptr)
     {
         return every(
             delay_milliseconds,

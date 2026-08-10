@@ -16,8 +16,7 @@ inline constexpr ButtonStateId hold = 3U;
 inline constexpr ButtonStateId release = 4U;
 }
 
-LongPressButtonConfig::LongPressButtonConfig(
-    ButtonSubscription subscription_arg)
+LongPressButtonConfig::LongPressButtonConfig(ButtonSubscription subscription_arg)
     : ButtonConfig(subscription_arg)
 {
 }

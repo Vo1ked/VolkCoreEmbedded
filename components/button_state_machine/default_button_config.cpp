@@ -19,8 +19,7 @@ DefaultButtonConfig::DefaultButtonConfig(ButtonSubscription subscription_arg)
 {
 }
 
-ButtonStateGraph DefaultButtonConfig::create_state_graph(
-    ButtonStateMachine& button_state_machine) const
+ButtonStateGraph DefaultButtonConfig::create_state_graph(ButtonStateMachine& button_state_machine) const
 {
     ButtonStateGraph state_graph(button_state_machine);
 

@@ -56,10 +56,7 @@ private:
 
     bool belongs_to(const ButtonStateMachine& button_state_machine_arg) const;
     bool contains_state(ButtonStateId state_id) const;
-    bool try_get_target_state_id(
-        ButtonStateId source_state_id,
-        ButtonEventId event_id,
-        ButtonStateId& target_state_id) const;
+    bool try_get_target_state_id(ButtonStateId source_state_id, ButtonEventId event_id, ButtonStateId& target_state_id) const;
     ButtonState* find_state(ButtonStateId state_id) const;
 
     ButtonStateMachine& button_state_machine;

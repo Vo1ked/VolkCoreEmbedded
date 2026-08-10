@@ -121,10 +121,9 @@ extern "C" esp_err_t callibration_init(callibration_t* callibration, const calli
         return ESP_ERR_INVALID_ARG;
     }
 
-    adc_oneshot_chan_cfg_t channel_configuration = {
-    .bitwidth = configuration->bitwidth,
-    .atten = configuration->attenuation
-    };
+    adc_oneshot_chan_cfg_t channel_configuration = {};
+    channel_configuration.bitwidth = configuration->bitwidth;
+    channel_configuration.atten = configuration->attenuation;
     const esp_err_t configuration_result = adc_oneshot_config_channel(configuration->adc_unit_handle, configuration->adc_channel, &channel_configuration);
 
     if (configuration_result != ESP_OK)

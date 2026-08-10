@@ -5,13 +5,13 @@
 
 namespace
 {
-esp_err_t configure_channel(ldr_t* ldr,  adc_bitwidth_t bitwidth,  adc_atten_t attenuation)
+esp_err_t configure_channel(ldr_t* ldr, adc_bitwidth_t bitwidth, adc_atten_t attenuation)
 {
     adc_oneshot_chan_cfg_t channel_configuration = {};
     channel_configuration.bitwidth = bitwidth;
     channel_configuration.atten = attenuation;
 
-    return adc_oneshot_config_channel(ldr->configuration.adc_unit_handle,ldr->configuration.adc_channel, &channel_configuration);
+    return adc_oneshot_config_channel(ldr->configuration.adc_unit_handle, ldr->configuration.adc_channel, &channel_configuration);
 }
 
 void on_value_changed(void* context)
@@ -49,14 +49,13 @@ const ldr_methods_t ldr_methods = {
 
 extern "C" ldr_config_t ldr_default_configuration(async_delay_t* async_delay, adc_oneshot_unit_handle_t adc_unit_handle, adc_channel_t adc_channel)
 {
-    ldr_config_t configuration = {
-    .async_delay = async_delay,
-    .adc_unit_handle = adc_unit_handle,
-    .adc_channel = adc_channel,
-    .bitwidth = ADC_BITWIDTH_DEFAULT,
-    .attenuation = ADC_ATTEN_DB_12,
-    .check_interval_milliseconds = 10U
-    };
+    ldr_config_t configuration = {};
+    configuration.async_delay = async_delay;
+    configuration.adc_unit_handle = adc_unit_handle;
+    configuration.adc_channel = adc_channel;
+    configuration.bitwidth = ADC_BITWIDTH_DEFAULT;
+    configuration.attenuation = ADC_ATTEN_DB_12;
+    configuration.check_interval_milliseconds = 10U;
     return configuration;
 }
 
@@ -178,7 +177,7 @@ extern "C" esp_err_t ldr_get_last_read_result(const ldr_t* ldr)
     return ldr == nullptr ? ESP_ERR_INVALID_ARG : ldr->last_read_result;
 }
 
-Ldr::Ldr(AsyncDelay& async_delay,adc_oneshot_unit_handle_t adc_unit_handle, adc_channel_t adc_channel, const LdrOptions& options)
+Ldr::Ldr(AsyncDelay& async_delay, adc_oneshot_unit_handle_t adc_unit_handle, adc_channel_t adc_channel, const LdrOptions& options)
 {
     ldr_config_t configuration = ldr_default_configuration(async_delay.native_handle(), adc_unit_handle, adc_channel);
     configuration.check_interval_milliseconds = options.check_interval_milliseconds;

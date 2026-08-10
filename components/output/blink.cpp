@@ -139,11 +139,7 @@ extern "C" esp_err_t blink_once(blink_t* blink, uint64_t on_milliseconds)
     return schedule_once(blink, on_milliseconds, finish_once, "Blink Once");
 }
 
-extern "C" esp_err_t blink_repeat(
-    blink_t* blink,
-    uint32_t repeat_count,
-    uint64_t on_milliseconds,
-    uint64_t off_milliseconds)
+extern "C" esp_err_t blink_repeat(blink_t* blink, uint32_t repeat_count, uint64_t on_milliseconds, uint64_t off_milliseconds)
 {
     if (blink == nullptr || !blink->initialized || repeat_count == 0U || on_milliseconds == 0U ||
         off_milliseconds == 0U)

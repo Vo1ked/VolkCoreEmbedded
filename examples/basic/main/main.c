@@ -76,10 +76,7 @@ static void on_calibration_completed(void* context, int value)
     }
 }
 
-static void on_button_event(
-    void* context,
-    button_state_machine_t* button_state_machine_instance,
-    button_event_id_t event_id)
+static void on_button_event(void* context, button_state_machine_t* button_state_machine_instance, button_event_id_t event_id)
 {
     (void)context;
     (void)button_state_machine_instance;
