@@ -69,8 +69,8 @@ public:
 private:
     static uint64_t get_time_milliseconds(void* context);
 
-    time_counter& time_counter;
-    async_delay_t native_instance{};
+    time_counter& counter;
+    async_delay_t instance{};
 };
 
 #endif

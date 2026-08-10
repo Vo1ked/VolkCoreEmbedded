@@ -107,20 +107,11 @@ subscription_id_t subscribe(async_delay_t* async_delay, uint64_t delay_milliseco
 
     if (name == nullptr || name[0] == '\0')
     {
-        snprintf(
-            subscription_state.name,
-            sizeof(subscription_state.name),
-            "%s #%lu",
-            default_subscription_name,
-            static_cast<unsigned long>(subscription_state.subscription_id));
+        snprintf(subscription_state.name, sizeof(subscription_state.name), "%s #%lu", default_subscription_name, static_cast<unsigned long>(subscription_state.subscription_id));
     }
     else
     {
-        snprintf(
-            subscription_state.name,
-            sizeof(subscription_state.name),
-            "%s",
-            name);
+        snprintf(subscription_state.name, sizeof(subscription_state.name), "%s", name);
     }
 
     async_delay->subscriptions_count++;
@@ -257,46 +248,46 @@ AsyncDelay::AsyncDelay(time_counter& time_counter_arg, const AsyncDelayOptions& 
         options.enable_logs
     };
 
-    async_delay_init(&native_instance, &configuration);
+    async_delay_init(&instance, &configuration);
 }
 
 AsyncDelay::SubscriptionId AsyncDelay::once(uint64_t delay_milliseconds, Subscription subscription, const char* name)
 {
-    return async_delay_once(&native_instance, delay_milliseconds, subscription, name);
+    return async_delay_once(&instance, delay_milliseconds, subscription, name);
 }
 
 AsyncDelay::SubscriptionId AsyncDelay::every(uint64_t delay_milliseconds, Subscription subscription, const char* name)
 {
-    return async_delay_every(&native_instance, delay_milliseconds, subscription, name);
+    return async_delay_every(&instance, delay_milliseconds, subscription, name);
 }
 
 void AsyncDelay::unsubscribe(SubscriptionId subscription_id)
 {
-    async_delay_unsubscribe(&native_instance, subscription_id);
+    async_delay_unsubscribe(&instance, subscription_id);
 }
 
 void AsyncDelay::tick()
 {
-    async_delay_tick(&native_instance);
+    async_delay_tick(&instance);
 }
 
 void AsyncDelay::clear()
 {
-    async_delay_clear(&native_instance);
+    async_delay_clear(&instance);
 }
 
 async_delay_t* AsyncDelay::native_handle()
 {
-    return &native_instance;
+    return &instance;
 }
 
 const async_delay_t* AsyncDelay::native_handle() const
 {
-    return &native_instance;
+    return &instance;
 }
 
 uint64_t AsyncDelay::get_time_milliseconds(void* context)
 {
     AsyncDelay* async_delay = static_cast<AsyncDelay*>(context);
-    return async_delay->time_counter.get_time_milliseconds();
+    return async_delay->counter.get_time_milliseconds();
 }
