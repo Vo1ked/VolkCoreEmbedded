@@ -1,5 +1,5 @@
-#include <Timing/AsyncDelay.h>
-#include <Timing/AsyncDelay.hpp>
+#include <async_delay.h>
+#include <async_delay.hpp>
 
 #include <stdio.h>
 #include <string.h>
