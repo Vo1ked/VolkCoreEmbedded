@@ -247,7 +247,7 @@ extern "C" void async_delay_clear(async_delay_t* async_delay)
     async_delay->subscriptions_count = 0U;
 }
 
-AsyncDelay::AsyncDelay(TimeCounter& time_counter_arg, const AsyncDelayOptions& options) : time_counter(time_counter_arg)
+AsyncDelay::AsyncDelay(time_counter& time_counter_arg, const AsyncDelayOptions& options) : time_counter(time_counter_arg)
 {
     const async_delay_config_t configuration = {
         time_counter_t{this, get_time_milliseconds},

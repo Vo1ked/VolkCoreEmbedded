@@ -1,0 +1,11 @@
+idf_component_register(
+    SRCS
+        "callibration.cpp"
+        "ldr.cpp"
+    INCLUDE_DIRS
+        "include"
+    REQUIRES
+        esp_adc
+        subscriptions
+        timing
+)

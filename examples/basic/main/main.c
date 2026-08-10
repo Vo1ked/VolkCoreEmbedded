@@ -8,16 +8,16 @@
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
 
-#include <Animation/ValueAnimator.h>
-#include <Input/ButtonStateMachine/ButtonStateMachine.h>
-#include <Input/Callibration.h>
-#include <Input/LDR.h>
-#include <Math/Ease.h>
-#include <Output/Blink.h>
-#include <Output/PWM.h>
-#include <Subscriptions/Subscriptions.h>
-#include <Timing/AsyncDelay.h>
-#include <Timing/EspTimerCounter.h>
+#include <value_animator.h>
+#include <button_state_machine.h>
+#include <callibration.h>
+#include <ldr.h>
+#include <ease.h>
+#include <blink.h>
+#include <pwm.h>
+#include <subscriptions.h>
+#include <async_delay.h>
+#include <time_counter_esp.h>
 
 static const char* const log_tag = "volk_core_example";
 
@@ -89,7 +89,7 @@ static void on_button_event(
 void app_main(void)
 {
     async_delay_config_t async_delay_configuration = {0};
-    async_delay_configuration.time_counter = esp_timer_counter_create();
+    async_delay_configuration.time_counter = time_counter_esp_create();
     async_delay_configuration.maximum_subscriptions_count = 16U;
 
     if (!async_delay_init(&async_delay, &async_delay_configuration))

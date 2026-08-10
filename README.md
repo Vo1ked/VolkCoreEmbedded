@@ -6,18 +6,18 @@ Reusable ESP-IDF components with C-compatible public APIs and optional C++ wrapp
 
 ```text
 components/
-├── Animation/
-├── ButtonStateMachine/
-├── Input/
-├── Math/
-├── Output/
-├── Subscriptions/
-└── Timing/
+├── animation/
+├── button_state_machine/
+├── input/
+├── math/
+├── output/
+├── subscriptions/
+└── timing/
 examples/
 └── basic/
 ```
 
-Each directory directly inside `components` is an independent ESP-IDF component with its own `CMakeLists.txt), private sources in `src`, and public headers in `include`.
+Each directory directly inside `components` is an independent ESP-IDF component with its own `CMakeLists.txt`, private sources in `src`, and public headers in `include`.
 
 ## Add to another ESP-IDF project
 
@@ -51,13 +51,13 @@ idf_component_register(
     INCLUDE_DIRS
         "."
     REQUIRES
-        Animation
-        ButtonStateMachine
-        Input
-        Math
-        Output
-        Subscriptions
-        Timing
+        animation
+        button_state_machine
+        input
+        math
+        output
+        subscriptions
+        timing
 )
 ```
 

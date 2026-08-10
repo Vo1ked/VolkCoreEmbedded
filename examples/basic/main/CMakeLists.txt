@@ -4,14 +4,14 @@ idf_component_register(
     INCLUDE_DIRS
         "."
     REQUIRES
-        Animation
-        ButtonStateMachine
-        Input
-        Math
-        Output
-        Subscriptions
-        Timing
+        animation
+        button_state_machine
         esp_adc
         freertos
+        input
         log
+        math
+        output
+        subscriptions
+        timing
 )

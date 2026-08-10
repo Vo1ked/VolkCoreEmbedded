@@ -4,8 +4,8 @@
 #include <stdint.h>
 
 #include <ease.h>
-#include <Subscriptions/Subscriptions.h>
-#include <Timing/AsyncDelay.h>
+#include <subscriptions.h>
+#include <async_delay.h>
 
 #ifdef __cplusplus
 extern "C"

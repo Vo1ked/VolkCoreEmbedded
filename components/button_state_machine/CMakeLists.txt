@@ -1,21 +1,21 @@
 idf_component_register(
     SRCS
-        "src/ButtonConfig.cpp"
-        "src/ButtonState.cpp"
-        "src/ButtonStateGraph.cpp"
-        "src/ButtonStateMachine.cpp"
-        "src/DefaultButtonConfig.cpp"
-        "src/LongPressButtonConfig.cpp"
-        "src/States/HoldState.cpp"
-        "src/States/LongPressState.cpp"
-        "src/States/NoPressState.cpp"
-        "src/States/ReleaseState.cpp"
-        "src/States/StartPressState.cpp"
+        "button_config.cpp"
+        "button_state.cpp"
+        "button_state_graph.cpp"
+        "button_state_machine.cpp"
+        "default_button_config.cpp"
+        "long_press_button_config.cpp"
+        "states/hold_state.cpp"
+        "states/long_press_state.cpp"
+        "states/no_press_state.cpp"
+        "states/release_state.cpp"
+        "states/start_press_state.cpp"
     INCLUDE_DIRS
         "include"
     REQUIRES
-        Subscriptions
         esp_driver_gpio
         esp_timer
         freertos
+        subscriptions
 )

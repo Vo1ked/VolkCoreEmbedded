@@ -22,7 +22,7 @@ public:
     using SubscriptionId = subscription_id_t;
 
     explicit AsyncDelay(
-        TimeCounter& time_counter_arg,
+        time_counter& time_counter_arg,
         const AsyncDelayOptions& options = AsyncDelayOptions{});
 
     SubscriptionId once(
@@ -69,7 +69,7 @@ public:
 private:
     static uint64_t get_time_milliseconds(void* context);
 
-    TimeCounter& time_counter;
+    time_counter& time_counter;
     async_delay_t native_instance{};
 };
 
