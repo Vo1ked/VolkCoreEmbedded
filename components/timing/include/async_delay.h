@@ -4,8 +4,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#include <Subscriptions/Subscriptions.h>
-#include <Timing/TimeCounter.h>
+#include <subscriptions.h>
+#include "TimeCounter.h"
 
 #ifdef __cplusplus
 extern "C"

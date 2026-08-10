@@ -1,6 +1,6 @@
 #pragma once
 
-#include <Timing/TimeCounter.h>
+#include "time_counter.h"
 
 #ifdef __cplusplus
 extern "C"

@@ -1,10 +1,10 @@
 idf_component_register(
     SRCS
-        "src/AsyncDelay.cpp"
+        "async_delay.cpp"
         "src/EspTimerCounter.cpp"
     INCLUDE_DIRS
         "include"
     REQUIRES
-        Subscriptions
+        subscriptions
         esp_timer
 )

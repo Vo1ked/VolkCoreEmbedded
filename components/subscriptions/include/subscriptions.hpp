@@ -1,6 +1,6 @@
 #pragma once
 
-#include <Subscriptions/Subscriptions.h>
+#include "subscriptions.h"
 
 #ifdef __cplusplus
 
