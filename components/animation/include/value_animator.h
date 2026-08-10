@@ -3,7 +3,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#include <Math/Ease.h>
+#include <ease.h>
 #include <Subscriptions/Subscriptions.h>
 #include <Timing/AsyncDelay.h>
 

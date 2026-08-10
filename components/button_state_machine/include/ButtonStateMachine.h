@@ -6,7 +6,7 @@
 #include <driver/gpio.h>
 #include <esp_err.h>
 
-#include <Input/ButtonStateMachine/ButtonStateTypes.h>
+#include "../../../../button_state_machine/include/Input/ButtonStateMachine/ButtonStateTypes.h"
 
 #ifdef __cplusplus
 extern "C"
@@ -88,7 +88,7 @@ const char* button_state_machine_get_current_state_name(const button_state_machi
 
 #include <freertos/FreeRTOS.h>
 
-#include <Input/ButtonStateMachine/ButtonLocalData.h>
+#include "../../../../button_state_machine/include/Input/ButtonStateMachine/ButtonLocalData.h"
 #include <Subscriptions/Subscriptions.hpp>
 
 class ButtonConfig;

@@ -1,4 +1,4 @@
-#include <Math/Ease.h>
+#include <ease.h>
 
 #include <cmath>
 

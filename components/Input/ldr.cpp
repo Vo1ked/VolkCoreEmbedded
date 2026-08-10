@@ -1,5 +1,5 @@
-#include <Input/LDR.h>
-#include <Input/LDR.hpp>
+#include <ldr.h>
+#include <ldr.hpp>
 
 #include <string.h>
 

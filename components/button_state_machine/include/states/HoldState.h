@@ -2,7 +2,7 @@
 
 #include <stdint.h>
 
-#include <Input/ButtonStateMachine/ButtonState.h>
+#include "../../../../../button_state_machine/include/Input/ButtonStateMachine/ButtonState.h"
 
 class HoldState final : public ButtonState
 {

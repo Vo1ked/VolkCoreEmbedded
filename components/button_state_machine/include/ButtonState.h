@@ -2,8 +2,8 @@
 
 #include <stdint.h>
 
-#include <Input/ButtonStateMachine/ButtonLocalData.h>
-#include <Input/ButtonStateMachine/ButtonStateTypes.h>
+#include "../../../../button_state_machine/include/Input/ButtonStateMachine/ButtonLocalData.h"
+#include "../../../../button_state_machine/include/Input/ButtonStateMachine/ButtonStateTypes.h"
 
 class ButtonStateMachine;
 

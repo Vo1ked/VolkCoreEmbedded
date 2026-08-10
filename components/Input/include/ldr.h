@@ -3,10 +3,10 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#include <esp_adc/adc_oneshot.h>
 #include <esp_err.h>
-#include <Subscriptions/Subscriptions.h>
-#include <Timing/AsyncDelay.h>
+#include <async_delay.h>
+#include <esp_adc/adc_oneshot.h>
+#include <subscriptions.h>
 
 #ifdef __cplusplus
 extern "C"

@@ -5,8 +5,8 @@
 #include <utility>
 #include <vector>
 
-#include <Input/ButtonStateMachine/ButtonState.h>
-#include <Input/ButtonStateMachine/ButtonStateTypes.h>
+#include "../../../../button_state_machine/include/Input/ButtonStateMachine/ButtonState.h"
+#include "../../../../button_state_machine/include/Input/ButtonStateMachine/ButtonStateTypes.h"
 
 class ButtonStateMachine;
 

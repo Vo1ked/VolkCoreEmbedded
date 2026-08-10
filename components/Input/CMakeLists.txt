@@ -1,11 +1,11 @@
 idf_component_register(
     SRCS
-        "src/Callibration.cpp"
-        "src/LDR.cpp"
+        "callibration.cpp"
+        "ldr.cpp"
     INCLUDE_DIRS
         "include"
     REQUIRES
-        Subscriptions
-        Timing
+        subscriptions
+        timing
         esp_adc
 )

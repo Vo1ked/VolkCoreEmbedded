@@ -1,7 +1,7 @@
 idf_component_register(
     SRCS
         "async_delay.cpp"
-        "timer_counter_esp.cpp"
+        "time_counter_esp.cpp"
     INCLUDE_DIRS
         "include"
     REQUIRES

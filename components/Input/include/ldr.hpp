@@ -1,8 +1,8 @@
 #pragma once
 
-#include <Input/LDR.h>
+#include <ldr.h>
 #include <Subscriptions/Subscriptions.hpp>
-#include <Timing/AsyncDelay.hpp>
+#include <async_delay.hpp>
 
 #ifdef __cplusplus
 
