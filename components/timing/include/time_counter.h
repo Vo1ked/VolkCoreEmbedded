@@ -18,10 +18,10 @@ typedef struct time_counter_t
 #ifdef __cplusplus
 }
 
-class TimeCounter
+class timer_counter
 {
 public:
-    virtual ~TimeCounter() = default;
+    virtual ~timer_counter() = default;
     virtual uint64_t get_time_milliseconds() const = 0;
 };
 #endif

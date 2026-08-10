@@ -5,7 +5,7 @@
 #include <stdint.h>
 
 #include <subscriptions.h>
-#include "TimeCounter.h"
+#include "time_counter.h"
 
 #ifdef __cplusplus
 extern "C"
