@@ -40,9 +40,7 @@ static void on_delay_completed(void* context)
 static void on_animation_value_changed(void* context, float value)
 {
     pwm_t* pulse_width_modulation_instance = context;
-    const esp_err_t result = pwm_set_level(
-        pulse_width_modulation_instance,
-        (uint32_t)value);
+    const esp_err_t result = pwm_set_level(pulse_width_modulation_instance, (uint32_t)value);
 
     if (result != ESP_OK)
     {
@@ -183,8 +181,7 @@ void app_main(void)
         &calibration,
         calibration_subscription));
 
-    button_state_machine_config_t button_configuration =
-        button_state_machine_default_configuration(GPIO_NUM_4);
+    button_state_machine_config_t button_configuration = button_state_machine_default_configuration(GPIO_NUM_4);
     button_configuration.enable_long_press = true;
     button_configuration.event_subscription.context = NULL;
     button_configuration.event_subscription.callback = on_button_event;
