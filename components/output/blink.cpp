@@ -100,13 +100,13 @@ extern "C" esp_err_t blink_init(blink_t* blink, const blink_config_t* configurat
     blink->configuration = *configuration;
     blink->current_state = DISABLED;
 
-    gpio_config_t gpio_configuration = {};
-    gpio_configuration.pin_bit_mask = 1ULL << static_cast<uint32_t>(configuration->gpio_number);
-    gpio_configuration.mode = GPIO_MODE_OUTPUT;
-    gpio_configuration.pull_up_en = GPIO_PULLUP_DISABLE;
-    gpio_configuration.pull_down_en = GPIO_PULLDOWN_DISABLE;
-    gpio_configuration.intr_type = GPIO_INTR_DISABLE;
-
+    gpio_config_t gpio_configuration = {
+    .pin_bit_mask = 1ULL << static_cast<uint32_t>(configuration->gpio_number),
+    .mode = GPIO_MODE_OUTPUT,
+    .pull_up_en = GPIO_PULLUP_DISABLE,
+    .pull_down_en = GPIO_PULLDOWN_DISABLE,
+    .intr_type = GPIO_INTR_DISABLE
+	};
     const esp_err_t configuration_result = gpio_config(&gpio_configuration);
     if (configuration_result != ESP_OK)
     {

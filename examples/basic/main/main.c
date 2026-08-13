@@ -64,9 +64,7 @@ static void on_calibration_completed(void* context, int value)
         .callback = on_light_value_changed
     };
 
-    const esp_err_t result = ldr_start(
-        light_dependent_resistor_instance,
-        light_subscription);
+    const esp_err_t result = ldr_start(light_dependent_resistor_instance, light_subscription);
 
     if (result != ESP_OK)
     {
@@ -107,11 +105,8 @@ void app_main(void)
     ESP_ERROR_CHECK(blink_init(&blink, &blink_configuration));
     ESP_ERROR_CHECK(blink_repeat(&blink, 3U, 200U, 200U));
 
-    pwm_config_t pulse_width_modulation_configuration =
-        pwm_default_configuration(GPIO_NUM_11);
-    ESP_ERROR_CHECK(pwm_init(
-        &pulse_width_modulation,
-        &pulse_width_modulation_configuration));
+    pwm_config_t pulse_width_modulation_configuration = pwm_default_configuration(GPIO_NUM_11);
+    ESP_ERROR_CHECK(pwm_init(&pulse_width_modulation, &pulse_width_modulation_configuration));
 
     if (!ease_init(&ease))
     {
@@ -119,10 +114,7 @@ void app_main(void)
         return;
     }
 
-    ESP_LOGI(
-        log_tag,
-        "Quadratic ease at 0.5: %.2f",
-        ease_get_value(&ease, 0.5, EASE_QUADRATIC_IN_OUT));
+    ESP_LOGI(log_tag, "Quadratic ease at 0.5: %.2f", ease_get_value(&ease, 0.5, EASE_QUADRATIC_IN_OUT));
 
     const value_animator_config_t value_animator_configuration = {
         .async_delay = &async_delay,
@@ -139,56 +131,32 @@ void app_main(void)
         .context = &pulse_width_modulation,
         .callback = on_animation_value_changed
     };
-    value_animator_animate(
-        &value_animator,
-        0.0F,
-        255.0F,
-        2000U,
-        EASE_SINE_IN_OUT,
-        animation_subscription);
+    value_animator_animate(&value_animator, 0.0F, 255.0F, 2000U,EASE_SINE_IN_OUT, animation_subscription);
 
     const adc_oneshot_unit_init_cfg_t adc_unit_configuration = {
         .unit_id = ADC_UNIT_1,
         .ulp_mode = ADC_ULP_MODE_DISABLE
     };
-    ESP_ERROR_CHECK(adc_oneshot_new_unit(
-        &adc_unit_configuration,
-        &adc_unit_handle));
+    ESP_ERROR_CHECK(adc_oneshot_new_unit(adc_unit_configuration, &adc_unit_handle));
 
-    callibration_config_t calibration_configuration =
-        callibration_default_configuration(
-            &async_delay,
-            adc_unit_handle,
-            ADC_CHANNEL_9);
-    ESP_ERROR_CHECK(callibration_init(
-        &calibration,
-        &calibration_configuration));
+    callibration_config_t calibration_configuration = callibration_default_configuration(&async_delay, adc_unit_handle, ADC_CHANNEL_9);
+    ESP_ERROR_CHECK(callibration_init( &calibration, &calibration_configuration));
 
-    ldr_config_t light_dependent_resistor_configuration =
-        ldr_default_configuration(
-            &async_delay,
-            adc_unit_handle,
-            ADC_CHANNEL_9);
-    ESP_ERROR_CHECK(ldr_init(
-        &light_dependent_resistor,
-        &light_dependent_resistor_configuration));
+    ldr_config_t light_dependent_resistor_configuration = ldr_default_configuration(&async_delay, adc_unit_handle, ADC_CHANNEL_9);
+    ESP_ERROR_CHECK(ldr_init(&light_dependent_resistor, &light_dependent_resistor_configuration));
 
     const integer_subscription_t calibration_subscription = {
         .context = &light_dependent_resistor,
         .callback = on_calibration_completed
     };
-    ESP_ERROR_CHECK(callibration_calibrate(
-        &calibration,
-        calibration_subscription));
+    ESP_ERROR_CHECK(callibration_calibrate( &calibration, calibration_subscription));
 
     button_state_machine_config_t button_configuration = button_state_machine_default_configuration(GPIO_NUM_4);
     button_configuration.enable_long_press = true;
     button_configuration.event_subscription.context = NULL;
     button_configuration.event_subscription.callback = on_button_event;
 
-    ESP_ERROR_CHECK(button_state_machine_init(
-        &button_state_machine,
-        &button_configuration));
+    ESP_ERROR_CHECK(button_state_machine_init(&button_state_machine, &button_configuration));
     ESP_ERROR_CHECK(button_state_machine_start(&button_state_machine));
 
     while (true)
