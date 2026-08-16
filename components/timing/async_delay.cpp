@@ -221,26 +221,19 @@ extern "C" void async_delay_tick(async_delay_t* async_delay)
             continue;
         }
 
-        async_delay_subscription_state_t& subscription_state = async_delay->subscriptions[subscription_index];
+		const async_delay_subscription_state_t subscription_state = async_delay->subscriptions[subscription_index];
 
-
-        if (subscription_state.is_repeat)
-        {
-            subscription_state.start_time_milliseconds = current_time_milliseconds;
-        }
-        else
-        {
-            remove_at(async_delay, subscription_index);
-        }
-        
-        if (subscription_state.subscription.callback != nullptr) {
-			subscription_state.subscription.callback(subscription_state.subscription.context);
-		}
-		else{
-			subscription_state.arg_subscription.callback(subscription_state.arg_subscription.context,subscription_state.arg_subscription.arg);
+		if (subscription_state.is_repeat) {
+    		async_delay->subscriptions[subscription_index].start_time_milliseconds = current_time_milliseconds;
+		} else {
+    		remove_at(async_delay, subscription_index);
 		}
 
-
+		if (subscription_state.subscription.callback != nullptr) {
+    		subscription_state.subscription.callback(subscription_state.subscription.context);
+		} else if (subscription_state.arg_subscription.callback != nullptr) {
+    		subscription_state.arg_subscription.callback(subscription_state.arg_subscription.context,subscription_state.arg_subscription.arg);
+		}
     }
 }
 
