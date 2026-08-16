@@ -88,7 +88,7 @@ subscription_id_t subscribe(async_delay_t* async_delay, uint64_t delay_milliseco
 {
     if (async_delay == nullptr ||
         async_delay->configuration.time_counter.get_milliseconds == nullptr ||
-        subscription.callback == nullptr)
+        (subscription.callback == nullptr || arg_subscription.callback == nullptr))
     {
         return 0U;
     }
@@ -233,7 +233,7 @@ extern "C" void async_delay_tick(async_delay_t* async_delay)
             remove_at(async_delay, subscription_index);
         }
         
-        if (subscription_state.subscription.context != nullptr) {
+        if (subscription_state.subscription.callback != nullptr) {
 			subscription_state.subscription.callback(subscription_state.subscription.context);
 		}
 		else{
