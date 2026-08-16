@@ -1,4 +1,5 @@
 idf_component_register(
-    INCLUDE_DIRS
-        "include"
-)
+	SRCS 
+	"subscriptions.h"
+	"subscriptions.hpp"				
+	INCLUDE_DIRS ".")

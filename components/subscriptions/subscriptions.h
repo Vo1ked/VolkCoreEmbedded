@@ -13,12 +13,20 @@ typedef void (*subscription_callback_t)(void* context);
 typedef void (*value_subscription_callback_t)(void* context, float value);
 typedef void (*integer_subscription_callback_t)(void* context, int value);
 typedef void (*message_subscription_callback_t)(void* context, const char* message);
+typedef void (*arg_subscription_callback_t)(void* context, void* arg);
 
 typedef struct subscription_t
 {
     void* context;
     subscription_callback_t callback;
 } subscription_t;
+
+typedef struct arg_subscription_t
+{
+    void* context;
+    void* arg;
+    arg_subscription_callback_t callback;
+} arg_subscription_t;
 
 typedef struct value_subscription_t
 {
