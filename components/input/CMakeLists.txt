@@ -2,8 +2,10 @@ idf_component_register(
     SRCS
         "callibration.cpp"
         "ldr.cpp"
+        "potentiometer.c"
     INCLUDE_DIRS
         "include"
+        "potentiometer"
     REQUIRES
         esp_adc
         subscriptions

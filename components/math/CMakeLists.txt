@@ -1,6 +1,10 @@
 idf_component_register(
     SRCS
         "ease.cpp"
+        "clamp.c"
+        "map.c"
     INCLUDE_DIRS
         "include"
+        "map"
+        "clamp"
 )
