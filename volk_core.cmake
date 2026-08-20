@@ -1,5 +1,5 @@
 set(VOLK_CORE_COMPONENTS_ROOT
-    "${CMAKE_CURRENT_LIST_DIR}/components/volk_core"
+    "${CMAKE_CURRENT_LIST_DIR}/volk_core"
 )
 
 list(APPEND EXTRA_COMPONENT_DIRS

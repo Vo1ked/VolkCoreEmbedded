@@ -1,0 +1,9 @@
+idf_component_register(
+    SRCS
+        "blink.cpp"
+    INCLUDE_DIRS
+        "../../include"
+    REQUIRES
+        async_delay
+        esp_driver_gpio
+)

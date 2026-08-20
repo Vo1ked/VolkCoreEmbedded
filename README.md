@@ -5,31 +5,38 @@ Reusable ESP-IDF components with C-compatible public APIs and optional C++ wrapp
 ## Repository structure
 
 ```text
-components/
-└── volk_core/
-    ├── animation/
-    │   └── value_animator/
-    ├── input/
-    │   ├── button_state_machine/
-    │   ├── callibration/
-    │   ├── ldr/
-    │   └── potentiometer/
-    ├── math/
-    │   ├── clamp/
-    │   ├── ease/
-    │   └── map/
-    ├── output/
-    │   ├── blink/
-    │   └── pwm/
-    ├── subscriptions/
-    │   └── subscriptions/
-    └── timing/
-        ├── async_delay/
-        └── time_counter/
+volk_core/
+├── include/
+│   └── volk_core/
+│       ├── animation/
+│       ├── input/
+│       ├── math/
+│       ├── output/
+│       ├── subscriptions/
+│       └── timing/
+├── animation/
+│   └── value_animator/
+├── input/
+│   ├── button_state_machine/
+│   ├── callibration/
+│   ├── ldr/
+│   └── potentiometer/
+├── math/
+│   ├── clamp/
+│   ├── ease/
+│   └── map/
+├── output/
+│   ├── blink/
+│   └── pwm/
+├── subscriptions/
+│   └── subscriptions/
+└── timing/
+    ├── async_delay/
+    └── time_counter/
 ```
 
 Each leaf directory is an independent ESP-IDF component with its own `CMakeLists.txt`.
-Public headers use the common `volk_core/<category>/<header>` namespace.
+All public headers share one include root and use the `volk_core/<category>/<header>` namespace.
 
 ## Add to another ESP-IDF project
 
@@ -39,7 +46,7 @@ Add this repository as a Git submodule:
 git submodule add git@github.com:Vo1ked/VolkCoreEmbedded.git external/VolkCoreEmbedded
 ```
 
-Include the component collection before ESP-IDF's `project.cmake`:
+Include the component collection and restrict the initial component set before ESP-IDF's `project.cmake`:
 
 ```cmake
 cmake_minimum_required(VERSION 3.16)
@@ -47,6 +54,8 @@ cmake_minimum_required(VERSION 3.16)
 include(
     "${CMAKE_CURRENT_LIST_DIR}/external/VolkCoreEmbedded/volk_core.cmake"
 )
+
+set(COMPONENTS main)
 
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
 
@@ -66,6 +75,9 @@ idf_component_register(
         potentiometer
 )
 ```
+
+ESP-IDF will add these components and their transitive dependencies to the build.
+Other discovered VolkCore components will not be compiled.
 
 Include public headers through their namespace:
 

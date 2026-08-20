@@ -1,9 +1,0 @@
-idf_component_register(
-    SRCS
-        "async_delay.cpp"
-    INCLUDE_DIRS
-        "include"
-    REQUIRES
-        subscriptions
-        time_counter
-)
