@@ -6,18 +6,30 @@ Reusable ESP-IDF components with C-compatible public APIs and optional C++ wrapp
 
 ```text
 components/
-├── animation/
-├── button_state_machine/
-├── input/
-├── math/
-├── output/
-├── subscriptions/
-└── timing/
-examples/
-└── basic/
+└── volk_core/
+    ├── animation/
+    │   └── value_animator/
+    ├── input/
+    │   ├── button_state_machine/
+    │   ├── callibration/
+    │   ├── ldr/
+    │   └── potentiometer/
+    ├── math/
+    │   ├── clamp/
+    │   ├── ease/
+    │   └── map/
+    ├── output/
+    │   ├── blink/
+    │   └── pwm/
+    ├── subscriptions/
+    │   └── subscriptions/
+    └── timing/
+        ├── async_delay/
+        └── time_counter/
 ```
 
-Each directory directly inside `components` is an independent ESP-IDF component with its own `CMakeLists.txt`, private sources in `src`, and public headers in `include`.
+Each leaf directory is an independent ESP-IDF component with its own `CMakeLists.txt`.
+Public headers use the common `volk_core/<category>/<header>` namespace.
 
 ## Add to another ESP-IDF project
 
@@ -27,14 +39,13 @@ Add this repository as a Git submodule:
 git submodule add git@github.com:Vo1ked/VolkCoreEmbedded.git external/VolkCoreEmbedded
 ```
 
-Add the component collection before including ESP-IDF's `project.cmake`:
+Include the component collection before ESP-IDF's `project.cmake`:
 
 ```cmake
 cmake_minimum_required(VERSION 3.16)
 
-set(
-    EXTRA_COMPONENT_DIRS
-    "${CMAKE_CURRENT_LIST_DIR}/external/VolkCoreEmbedded/components"
+include(
+    "${CMAKE_CURRENT_LIST_DIR}/external/VolkCoreEmbedded/volk_core.cmake"
 )
 
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
@@ -42,7 +53,7 @@ include($ENV{IDF_PATH}/tools/cmake/project.cmake)
 project(my_esp_idf_project)
 ```
 
-Then declare only the components used by the application in `main/CMakeLists.txt`:
+Declare only the components used by the application:
 
 ```cmake
 idf_component_register(
@@ -51,14 +62,16 @@ idf_component_register(
     INCLUDE_DIRS
         "."
     REQUIRES
-        animation
-        button_state_machine
-        input
-        math
-        output
-        subscriptions
-        timing
+        async_delay
+        potentiometer
 )
 ```
 
-See `examples/basic` for declarations and minimal C usage of every component.
+Include public headers through their namespace:
+
+```c
+#include "volk_core/input/potentiometer.h"
+#include "volk_core/timing/async_delay.h"
+```
+
+See `examples/basic` for component declarations and minimal C usage.

@@ -1,0 +1,10 @@
+idf_component_register(
+    SRCS
+        "ldr.cpp"
+    INCLUDE_DIRS
+        "include"
+    REQUIRES
+        async_delay
+        esp_adc
+        subscriptions
+)

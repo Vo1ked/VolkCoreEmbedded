@@ -1,0 +1,10 @@
+idf_component_register(
+    SRCS
+        "value_animator.cpp"
+    INCLUDE_DIRS
+        "include"
+    REQUIRES
+        async_delay
+        ease
+        subscriptions
+)

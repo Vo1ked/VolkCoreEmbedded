@@ -4,14 +4,16 @@ idf_component_register(
     INCLUDE_DIRS
         "."
     REQUIRES
-        animation
+        async_delay
+        blink
         button_state_machine
+        callibration
+        ease
         esp_adc
         freertos
-        input
+        ldr
         log
-        math
-        output
+        pwm
         subscriptions
-        timing
+        time_counter
 )

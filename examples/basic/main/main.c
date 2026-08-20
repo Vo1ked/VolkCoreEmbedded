@@ -7,15 +7,15 @@
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
 
-#include <button_state_machine.h>
-#include <callibration.h>
-#include <ldr.h>
-#include <ease.h>
-#include <blink.h>
-#include <pwm.h>
-#include <subscriptions.h>
-#include <async_delay.h>
-#include <time_counter_esp.h>
+#include "volk_core/input/button_state_machine.h"
+#include "volk_core/input/callibration.h"
+#include "volk_core/input/ldr.h"
+#include "volk_core/math/ease.h"
+#include "volk_core/output/blink.h"
+#include "volk_core/output/pwm.h"
+#include "volk_core/subscriptions/subscriptions.h"
+#include "volk_core/timing/async_delay.h"
+#include "volk_core/timing/time_counter_esp.h"
 
 static const char* const log_tag = "volk_core_example";
 
