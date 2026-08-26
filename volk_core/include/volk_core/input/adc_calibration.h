@@ -49,6 +49,7 @@ struct adc_calibration_t
    	arg_subscription_callback_t on_update;
    	adc_calibration_data_t last_result;
    	adc_oneshot_unit_handle_t adc_handle;
+   	adc_cali_handle_t calibration_handle;
    	adc_oneshot_chan_cfg_t adc_channel_configuration;
 };
 

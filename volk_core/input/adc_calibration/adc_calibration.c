@@ -27,23 +27,23 @@ esp_err_t adc_calibration_init(adc_calibration_t* calibration,const adc_calibrat
     };
     calibration->adc_channel_configuration = adc_channel_configuration;
     result = adc_oneshot_config_channel(
-		&calibration->adc_handle, 
+		calibration->adc_handle, 
 		calibration->configuration.calibration_configuration.chan, 
 		&calibration->adc_channel_configuration);
 		
 	if (result != ESP_OK) 
     	return result;
-    
+#if ADC_CALI_SCHEME_CURVE_FITTING_SUPPORTED
     result = adc_cali_create_scheme_curve_fitting(
 		 &calibration->configuration.calibration_configuration,
-     &calibration->adc_handle);
+     &calibration->calibration_handle);
     if (result == ESP_OK) {
         ESP_LOGI(LOG_TAG, "ADC calibration scheme: curve fitting");
     }
     else{
 		ESP_LOGW(LOG_TAG, "ADC calibration is unavailable: %s", esp_err_to_name(result));
 	}
-	
+#elif ADC_CALI_SCHEME_LINE_FITTING_SUPPORTED	
 	adc_cali_line_fitting_config_t calibration_configuration = {
         .unit_id = calibration->configuration.calibration_configuration.unit_id,
         .atten = calibration->configuration.calibration_configuration.atten,
@@ -51,18 +51,17 @@ esp_err_t adc_calibration_init(adc_calibration_t* calibration,const adc_calibrat
         .default_vref = 0
     };
     
-    result = adc_cali_create_scheme_line_fitting(&calibration_configuration, calibration_handle);
+    result = adc_cali_create_scheme_line_fitting(&calibration_configuration, &calibration->calibration_handle);
 
-    if (calibration_result == ESP_OK) {
+    if (result == ESP_OK) {
         ESP_LOGI(LOG_TAG, "ADC calibration scheme: line fitting");
-        return true;
     }
-
-    ESP_LOGW(LOG_TAG, "ADC calibration is unavailable: %s", esp_err_to_name(calibration_result));
-    return false;
-
-
+	else {
+    	ESP_LOGW(LOG_TAG, "ADC calibration is unavailable: %s", esp_err_to_name(result));
+	}
+#else
     ESP_LOGW(LOG_TAG, "ADC calibration is not supported on this chip");
     return false;
+#endif
     return result;
 };
