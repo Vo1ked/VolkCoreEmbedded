@@ -6,5 +6,6 @@ idf_component_register(
     REQUIRES
         async_delay
         esp_adc
+        esp_driver_ledc
         subscriptions
 )
