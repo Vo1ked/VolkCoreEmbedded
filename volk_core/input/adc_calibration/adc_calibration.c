@@ -20,7 +20,7 @@ static void on_read_data(void* context)
     }
 
     adc_oneshot_read(calibration->configuration.adc_handle, calibration->configuration.calibration_configuration.chan, &calibration->last_result.raw_value);
-    ESP_ERROR_CHECK(adc_cali_raw_to_voltage(calibration->configuration.calibration_handle, calibration->last_result.raw_value, &calibration->last_result.voltage_millivolts));
+    ESP_ERROR_CHECK(adc_cali_raw_to_voltage(calibration->calibration_handle, calibration->last_result.raw_value, &calibration->last_result.voltage_millivolts));
     calibration->on_update.arg = (void*)&calibration->last_result;
     calibration->on_update.callback(calibration->on_update.context,calibration->on_update.arg);
 }
@@ -33,7 +33,6 @@ esp_err_t adc_calibration_init(adc_calibration_t* calibration,const adc_calibrat
 	esp_err_t result;
 	calibration->configuration = *config;
 	calibration->methods = &adc_callibration_methods;
-	calibration->initialized = true;
 	calibration->is_running = false;
 	calibration->delay_subscription_id = 0U;
 	
@@ -52,7 +51,7 @@ esp_err_t adc_calibration_init(adc_calibration_t* calibration,const adc_calibrat
 #if ADC_CALI_SCHEME_CURVE_FITTING_SUPPORTED
     result = adc_cali_create_scheme_curve_fitting(
 		 &calibration->configuration.calibration_configuration,
-     &calibration->configuration.calibration_handle);
+     &calibration->calibration_handle);
     if (result == ESP_OK) {
         ESP_LOGI(LOG_TAG, "ADC calibration scheme: curve fitting");
     }
@@ -79,6 +78,7 @@ esp_err_t adc_calibration_init(adc_calibration_t* calibration,const adc_calibrat
     ESP_LOGW(LOG_TAG, "ADC calibration is not supported on this chip");
     return ESP_ERR_NOT_FOUND;
 #endif
+	calibration->initialized = true;
     return result;
 };
 esp_err_t adc_calibration_start(adc_calibration_t* calibration,arg_subscription_t on_update){

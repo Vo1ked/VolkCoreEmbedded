@@ -24,7 +24,6 @@ typedef struct adc_calibration_config_t
 	uint64_t read_delay_milliseconds;
 	adc_cali_curve_fitting_config_t calibration_configuration;
 	adc_oneshot_unit_handle_t adc_handle;
-	adc_cali_handle_t calibration_handle;
 }adc_calibration_config_t;
 
 typedef struct adc_calibration_data_t
@@ -50,6 +49,7 @@ struct adc_calibration_t
    	arg_subscription_t on_update;
    	adc_calibration_data_t last_result;
    	adc_oneshot_chan_cfg_t adc_channel_configuration;
+   	adc_cali_handle_t calibration_handle;
 };
 
 esp_err_t adc_calibration_init(adc_calibration_t* calibration,const adc_calibration_config_t* config);
