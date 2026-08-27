@@ -79,10 +79,11 @@ static void on_button_event(void* context, button_state_machine_t* button_state_
 
 void app_main(void)
 {
-    async_delay_config_t async_delay_configuration = {0};
-    async_delay_configuration.time_counter = time_counter_esp_create();
-    async_delay_configuration.maximum_subscriptions_count = 16U;
-
+    async_delay_config_t async_delay_configuration = {
+    	.time_counter = time_counter_esp_create(),
+    	.maximum_subscriptions_count = 16U
+	};
+	
     if (!async_delay_init(&async_delay, &async_delay_configuration))
     {
         ESP_LOGE(log_tag, "AsyncDelay initialization failed");

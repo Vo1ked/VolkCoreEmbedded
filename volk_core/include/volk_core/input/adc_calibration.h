@@ -38,7 +38,6 @@ typedef struct adc_calibration_data_t
 typedef struct adc_calibration_method_t{
 	esp_err_t (*start)(adc_calibration_t* calibration,arg_subscription_t on_update);
 	esp_err_t (*stop)(adc_calibration_t* calibration);
-	esp_err_t (*get_last_result)(adc_calibration_t* calibration, adc_calibration_data_t* result);
 }adc_calibration_method_t;
 
 struct adc_calibration_t
@@ -56,7 +55,6 @@ struct adc_calibration_t
 esp_err_t adc_calibration_init(adc_calibration_t* calibration,const adc_calibration_config_t* config);
 esp_err_t adc_calibration_start(adc_calibration_t* calibration,arg_subscription_t on_update);
 esp_err_t adc_calibration_stop(adc_calibration_t* calibration);
-esp_err_t adc_calibration_get_last_result(adc_calibration_t* calibration, adc_calibration_data_t* result);
 #ifdef __cplusplus
 }
 #endif

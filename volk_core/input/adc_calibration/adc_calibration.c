@@ -1,19 +1,16 @@
-#include <stdio.h>
-#include <string.h>
 #include "volk_core/input/adc_calibration.h"
 #include "esp_err.h"
 #include "esp_log.h"
 #include "volk_core/timing/async_delay.h"
 
-const adc_calibration_method_t callibration_methods = {
+const adc_calibration_method_t adc_callibration_methods = {
     adc_calibration_start,
-    adc_calibration_stop,
-    adc_calibration_get_last_result
+    adc_calibration_stop
 };
 
-static const char *const LOG_TAG = "ldr_sma";
+static const char *const LOG_TAG = "adc_calibration";
 
-void on_read_data(void* context)
+static void on_read_data(void* context)
 {
     adc_calibration_t* calibration = (adc_calibration_t*)context;
 
@@ -29,10 +26,18 @@ void on_read_data(void* context)
 }
 
 esp_err_t adc_calibration_init(adc_calibration_t* calibration,const adc_calibration_config_t* config){
+	if (calibration->initialized) {
+		ESP_LOGI(LOG_TAG, "Already inited!");
+		return ESP_ERR_INVALID_STATE;
+	}
 	esp_err_t result;
 	calibration->configuration = *config;
-
-    adc_oneshot_chan_cfg_t adc_channel_configuration = {
+	calibration->methods = &adc_callibration_methods;
+	calibration->initialized = true;
+	calibration->is_running = false;
+	calibration->delay_subscription_id = 0U;
+	
+	adc_oneshot_chan_cfg_t adc_channel_configuration = {
         .bitwidth = calibration->configuration.calibration_configuration.bitwidth,
         .atten = calibration->configuration.calibration_configuration.atten,
     };
@@ -62,7 +67,7 @@ esp_err_t adc_calibration_init(adc_calibration_t* calibration,const adc_calibrat
         .default_vref = 0
     };
     
-    result = adc_cali_create_scheme_line_fitting(&calibration_configuration, &calibration->calibration_handle);
+    result = adc_cali_create_scheme_line_fitting(&calibration_configuration, &calibration->configuration.calibration_handle);
 
     if (result == ESP_OK) {
         ESP_LOGI(LOG_TAG, "ADC calibration scheme: line fitting");
@@ -111,14 +116,4 @@ esp_err_t adc_calibration_stop(adc_calibration_t* calibration){
 	result = ESP_OK;
 	return result;
 	
-};
-
-esp_err_t adc_calibration_get_last_result(adc_calibration_t* calibration, adc_calibration_data_t* result){
-	esp_err_t error_check = ESP_ERR_INVALID_STATE;
-	
-	result->raw_value = calibration->last_result.raw_value;
-	result->voltage_millivolts = calibration->last_result.voltage_millivolts;
-	
-	error_check = ESP_OK;
-	return error_check;
 };
