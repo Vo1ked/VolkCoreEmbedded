@@ -45,7 +45,7 @@ typedef struct async_delay_methods_t
     subscription_id_t (*once)(async_delay_t* async_delay, uint64_t delay_milliseconds, subscription_t subscription, const char* name);
     subscription_id_t (*once_with_arg)(async_delay_t* async_delay, uint64_t delay_milliseconds, arg_subscription_t arg_subscription, const char* name);
     subscription_id_t (*every)(async_delay_t* async_delay, uint64_t delay_milliseconds, subscription_t subscription, const char* name);
-
+    subscription_id_t (*every_with_arg)(async_delay_t* async_delay, uint64_t delay_milliseconds, arg_subscription_t arg_subscription, const char* name);
     bool (*unsubscribe)(async_delay_t* async_delay, subscription_id_t subscription_id);
     void (*tick)(async_delay_t* async_delay);
     void (*clear)(async_delay_t* async_delay);
@@ -56,8 +56,7 @@ struct async_delay_t
 {
     const async_delay_methods_t* methods;
     async_delay_config_t configuration;
-    async_delay_subscription_state_t subscriptions[
-        ASYNC_DELAY_MAXIMUM_SUBSCRIPTIONS_COUNT];
+    async_delay_subscription_state_t subscriptions[ASYNC_DELAY_MAXIMUM_SUBSCRIPTIONS_COUNT];
     size_t subscriptions_count;
     subscription_id_t last_subscription_id;
 };
@@ -66,6 +65,7 @@ bool async_delay_init(async_delay_t* async_delay, const async_delay_config_t* co
 subscription_id_t async_delay_once(async_delay_t* async_delay, uint64_t delay_milliseconds, subscription_t subscription, const char* name);
 subscription_id_t async_delay_once_with_arg(async_delay_t* async_delay, uint64_t delay_milliseconds, arg_subscription_t subscription, const char* name);
 subscription_id_t async_delay_every(async_delay_t* async_delay, uint64_t delay_milliseconds, subscription_t subscription, const char* name);
+subscription_id_t async_delay_every_with_arg(async_delay_t* async_delay, uint64_t delay_milliseconds, arg_subscription_t subscription, const char* name);
 bool async_delay_unsubscribe(async_delay_t* async_delay, subscription_id_t subscription_id);
 void async_delay_tick(async_delay_t* async_delay);
 void async_delay_clear(async_delay_t* async_delay);

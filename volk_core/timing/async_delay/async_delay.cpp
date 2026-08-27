@@ -135,9 +135,10 @@ subscription_id_t subscribe(async_delay_t* async_delay, uint64_t delay_milliseco
 
 const async_delay_methods_t async_delay_methods = {
     async_delay_once,
-async_delay_once_with_arg,
+	async_delay_once_with_arg,
     async_delay_every,
-    async_delay_unsubscribe,
+	async_delay_every_with_arg,
+	async_delay_unsubscribe,
     async_delay_tick,
     async_delay_clear
 };
@@ -171,6 +172,11 @@ extern "C" subscription_id_t async_delay_once_with_arg(async_delay_t* async_dela
 extern "C" subscription_id_t async_delay_every(async_delay_t* async_delay, uint64_t delay_milliseconds, subscription_t subscription, const char* name)
 {
     return subscribe(async_delay, delay_milliseconds, subscription, {}, true, name);
+}
+
+extern "C" subscription_id_t async_delay_every_with_arg(async_delay_t* async_delay, uint64_t delay_milliseconds, arg_subscription_t subscription, const char* name)
+{
+    return subscribe(async_delay, delay_milliseconds, {}, subscription, true, name);
 }
 
 extern "C" bool async_delay_unsubscribe(async_delay_t* async_delay, subscription_id_t subscription_id)
