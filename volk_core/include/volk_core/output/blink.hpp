@@ -9,6 +9,8 @@ struct BlinkOptions
 {
 public:
     bool active_high = true;
+    logger_t* logger = nullptr;
+    bool enable_logs = false;
 };
 
 class Blink

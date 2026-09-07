@@ -6,19 +6,30 @@
 
 namespace
 {
+constexpr const char* default_log_tag = "async_delay";
 constexpr const char* default_subscription_name = "Subscription";
 
-void send_log(async_delay_t* async_delay, const char* message)
+void send_log(async_delay_t* async_delay, log_message_type_t message_type, const char* message)
 {
-    if (
-        async_delay == nullptr ||
-        !async_delay->configuration.enable_logs ||
-        async_delay->configuration.log_callback == nullptr)
+    if (async_delay == nullptr || !async_delay->configuration.enable_logs || async_delay->configuration.logger == nullptr)
     {
         return;
     }
 
-    async_delay->configuration.log_callback(async_delay->configuration.log_context, message);
+    switch (message_type)
+    {
+        case LOG_MESSAGE_TYPE_LOG:
+            logger_log(async_delay->configuration.logger, default_log_tag, message);
+            break;
+        case LOG_MESSAGE_TYPE_WARNING:
+            logger_warning(async_delay->configuration.logger, default_log_tag, message);
+            break;
+        case LOG_MESSAGE_TYPE_ERROR:
+            logger_error(async_delay->configuration.logger, default_log_tag, message);
+            break;
+        default:
+            break;
+    }
 }
 
 size_t get_maximum_subscriptions_count(const async_delay_config_t& configuration)
@@ -63,10 +74,8 @@ subscription_id_t create_subscription_id(async_delay_t* async_delay)
     {
         return async_delay->last_subscription_id;
     }
-    else
-    {
-        return create_subscription_id(async_delay);
-    }
+
+    return create_subscription_id(async_delay);
 }
 
 void remove_at(async_delay_t* async_delay, size_t subscription_index)
@@ -84,12 +93,17 @@ void remove_at(async_delay_t* async_delay, size_t subscription_index)
     async_delay->subscriptions_count--;
 }
 
-subscription_id_t subscribe(async_delay_t* async_delay, uint64_t delay_milliseconds, subscription_t subscription, arg_subscription_t arg_subscription, bool is_repeat, const char* name)
+subscription_id_t subscribe(async_delay_t* async_delay, uint64_t delay_milliseconds, subscription_t subscription,
+                            arg_subscription_t arg_subscription, bool is_repeat, const char* name)
 {
-    if (async_delay == nullptr ||
-        async_delay->configuration.time_counter.get_milliseconds == nullptr ||
+    if (async_delay == nullptr || async_delay->configuration.time_counter.get_milliseconds == nullptr ||
         (subscription.callback == nullptr && arg_subscription.callback == nullptr))
     {
+        if (async_delay != nullptr)
+        {
+            send_log(async_delay, LOG_MESSAGE_TYPE_ERROR, "Failed to create subscription: invalid arguments");
+        }
+
         return 0U;
     }
 
@@ -97,7 +111,7 @@ subscription_id_t subscribe(async_delay_t* async_delay, uint64_t delay_milliseco
 
     if (async_delay->subscriptions_count >= maximum_subscriptions_count)
     {
-        send_log(async_delay, "Subscription limit reached");
+        send_log(async_delay, LOG_MESSAGE_TYPE_WARNING, "Subscription limit reached");
         return 0U;
     }
 
@@ -105,14 +119,16 @@ subscription_id_t subscribe(async_delay_t* async_delay, uint64_t delay_milliseco
 
     subscription_state.subscription_id = create_subscription_id(async_delay);
     subscription_state.delay_milliseconds = delay_milliseconds;
-    subscription_state.start_time_milliseconds = async_delay->configuration.time_counter.get_milliseconds(async_delay->configuration.time_counter.context);
+    subscription_state.start_time_milliseconds = async_delay->configuration.time_counter.get_milliseconds(
+        async_delay->configuration.time_counter.context);
     subscription_state.subscription = subscription;
     subscription_state.arg_subscription = arg_subscription;
     subscription_state.is_repeat = is_repeat;
 
     if (name == nullptr || name[0] == '\0')
     {
-        snprintf(subscription_state.name, sizeof(subscription_state.name), "%s #%lu", default_subscription_name, static_cast<unsigned long>(subscription_state.subscription_id));
+        snprintf(subscription_state.name, sizeof(subscription_state.name), "%s #%lu", default_subscription_name,
+                 static_cast<unsigned long>(subscription_state.subscription_id));
     }
     else
     {
@@ -122,23 +138,19 @@ subscription_id_t subscribe(async_delay_t* async_delay, uint64_t delay_milliseco
     async_delay->subscriptions_count++;
 
     char message[128];
-    snprintf(
-        message,
-        sizeof(message),
-        "Subscription %s created with ID %lu",
-        subscription_state.name,
-        static_cast<unsigned long>(subscription_state.subscription_id));
-    send_log(async_delay, message);
+    snprintf(message, sizeof(message), "Subscription %s created with ID %lu", subscription_state.name,
+             static_cast<unsigned long>(subscription_state.subscription_id));
+    send_log(async_delay, LOG_MESSAGE_TYPE_LOG, message);
 
     return subscription_state.subscription_id;
 }
 
 const async_delay_methods_t async_delay_methods = {
     async_delay_once,
-	async_delay_once_with_arg,
+    async_delay_once_with_arg,
     async_delay_every,
-	async_delay_every_with_arg,
-	async_delay_unsubscribe,
+    async_delay_every_with_arg,
+    async_delay_unsubscribe,
     async_delay_tick,
     async_delay_clear
 };
@@ -154,27 +166,38 @@ extern "C" bool async_delay_init(async_delay_t* async_delay, const async_delay_c
     memset(async_delay, 0, sizeof(*async_delay));
     async_delay->methods = &async_delay_methods;
     async_delay->configuration = *configuration;
-    async_delay->configuration.maximum_subscriptions_count =
-        get_maximum_subscriptions_count(*configuration);
+    async_delay->configuration.maximum_subscriptions_count = get_maximum_subscriptions_count(*configuration);
 
-    return configuration->time_counter.get_milliseconds != nullptr;
+    if (configuration->time_counter.get_milliseconds == nullptr)
+    {
+        send_log(async_delay, LOG_MESSAGE_TYPE_ERROR, "Initialization failed: time counter is not configured");
+        return false;
+    }
+
+    send_log(async_delay, LOG_MESSAGE_TYPE_LOG, "Initialized");
+    return true;
 }
 
-extern "C" subscription_id_t async_delay_once(async_delay_t* async_delay, uint64_t delay_milliseconds, subscription_t subscription, const char* name)
+extern "C" subscription_id_t async_delay_once(async_delay_t* async_delay, uint64_t delay_milliseconds,
+                                                subscription_t subscription, const char* name)
 {
     return subscribe(async_delay, delay_milliseconds, subscription, {}, false, name);
 }
 
-extern "C" subscription_id_t async_delay_once_with_arg(async_delay_t* async_delay, uint64_t delay_milliseconds, arg_subscription_t subscription, const char* name)
+extern "C" subscription_id_t async_delay_once_with_arg(async_delay_t* async_delay, uint64_t delay_milliseconds,
+                                                         arg_subscription_t subscription, const char* name)
 {
     return subscribe(async_delay, delay_milliseconds, {}, subscription, false, name);
 }
-extern "C" subscription_id_t async_delay_every(async_delay_t* async_delay, uint64_t delay_milliseconds, subscription_t subscription, const char* name)
+
+extern "C" subscription_id_t async_delay_every(async_delay_t* async_delay, uint64_t delay_milliseconds,
+                                                 subscription_t subscription, const char* name)
 {
     return subscribe(async_delay, delay_milliseconds, subscription, {}, true, name);
 }
 
-extern "C" subscription_id_t async_delay_every_with_arg(async_delay_t* async_delay, uint64_t delay_milliseconds, arg_subscription_t subscription, const char* name)
+extern "C" subscription_id_t async_delay_every_with_arg(async_delay_t* async_delay, uint64_t delay_milliseconds,
+                                                          arg_subscription_t subscription, const char* name)
 {
     return subscribe(async_delay, delay_milliseconds, {}, subscription, true, name);
 }
@@ -184,12 +207,17 @@ extern "C" bool async_delay_unsubscribe(async_delay_t* async_delay, subscription
     size_t subscription_index = 0U;
     if (!find_subscription_index(async_delay, subscription_id, &subscription_index))
     {
+        if (async_delay != nullptr)
+        {
+            send_log(async_delay, LOG_MESSAGE_TYPE_WARNING, "Subscription was not found");
+        }
+
         return false;
     }
 
     char message[96];
     snprintf(message, sizeof(message), "Subscription %s removed", async_delay->subscriptions[subscription_index].name);
-    send_log(async_delay, message);
+    send_log(async_delay, LOG_MESSAGE_TYPE_LOG, message);
 
     remove_at(async_delay, subscription_index);
     return true;
@@ -227,19 +255,26 @@ extern "C" void async_delay_tick(async_delay_t* async_delay)
             continue;
         }
 
-		const async_delay_subscription_state_t subscription_state = async_delay->subscriptions[subscription_index];
+        const async_delay_subscription_state_t subscription_state = async_delay->subscriptions[subscription_index];
 
-		if (subscription_state.is_repeat) {
-    		async_delay->subscriptions[subscription_index].start_time_milliseconds = current_time_milliseconds;
-		} else {
-    		remove_at(async_delay, subscription_index);
-		}
+        if (subscription_state.is_repeat)
+        {
+            async_delay->subscriptions[subscription_index].start_time_milliseconds = current_time_milliseconds;
+        }
+        else
+        {
+            remove_at(async_delay, subscription_index);
+        }
 
-		if (subscription_state.subscription.callback != nullptr) {
-    		subscription_state.subscription.callback(subscription_state.subscription.context);
-		} else if (subscription_state.arg_subscription.callback != nullptr) {
-    		subscription_state.arg_subscription.callback(subscription_state.arg_subscription.context,subscription_state.arg_subscription.arg);
-		}
+        if (subscription_state.subscription.callback != nullptr)
+        {
+            subscription_state.subscription.callback(subscription_state.subscription.context);
+        }
+        else if (subscription_state.arg_subscription.callback != nullptr)
+        {
+            subscription_state.arg_subscription.callback(subscription_state.arg_subscription.context,
+                                                           subscription_state.arg_subscription.arg);
+        }
     }
 }
 
@@ -250,7 +285,13 @@ extern "C" void async_delay_clear(async_delay_t* async_delay)
         return;
     }
 
+    const bool had_subscriptions = async_delay->subscriptions_count > 0U;
     async_delay->subscriptions_count = 0U;
+
+    if (had_subscriptions)
+    {
+        send_log(async_delay, LOG_MESSAGE_TYPE_LOG, "All subscriptions cleared");
+    }
 }
 
 AsyncDelay::AsyncDelay(time_counter& time_counter_arg, const AsyncDelayOptions& options)
@@ -258,8 +299,7 @@ AsyncDelay::AsyncDelay(time_counter& time_counter_arg, const AsyncDelayOptions& 
 {
     const async_delay_config_t configuration = {
         time_counter_t{this, get_time_milliseconds},
-        options.log_context,
-        options.log_callback,
+        options.logger,
         options.maximum_subscriptions_count,
         options.enable_logs
     };

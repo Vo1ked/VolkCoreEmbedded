@@ -5,6 +5,31 @@
 
 namespace
 {
+constexpr const char* log_tag = "blink";
+
+void send_log(blink_t* blink, log_message_type_t message_type, const char* message)
+{
+    if (blink == nullptr || !blink->configuration.enable_logs || blink->configuration.logger == nullptr)
+    {
+        return;
+    }
+
+    switch (message_type)
+    {
+        case LOG_MESSAGE_TYPE_LOG:
+            logger_log(blink->configuration.logger, log_tag, message);
+            break;
+        case LOG_MESSAGE_TYPE_WARNING:
+            logger_warning(blink->configuration.logger, log_tag, message);
+            break;
+        case LOG_MESSAGE_TYPE_ERROR:
+            logger_error(blink->configuration.logger, log_tag, message);
+            break;
+        default:
+            break;
+    }
+}
+
 esp_err_t schedule_once(blink_t* blink, uint64_t delay_milliseconds, async_delay_callback_t callback, const char* name)
 {
     const subscription_t subscription = {blink, callback};
@@ -13,6 +38,7 @@ esp_err_t schedule_once(blink_t* blink, uint64_t delay_milliseconds, async_delay
     if (blink->delay_subscription_id == 0U)
     {
         blink_set_state(blink, DISABLED);
+        send_log(blink, LOG_MESSAGE_TYPE_ERROR, "Failed to schedule state change");
         return ESP_ERR_NO_MEM;
     }
 
@@ -38,11 +64,7 @@ void finish_loop_state(void* context)
     }
 
     const uint64_t next_delay = next_state == ENABLED ? blink->on_milliseconds : blink->off_milliseconds;
-    schedule_once(
-        blink,
-        next_delay,
-        finish_loop_state,
-        next_state == ENABLED ? "Loop Blink On" : "Loop Blink Off");
+    schedule_once(blink, next_delay, finish_loop_state, next_state == ENABLED ? "Loop Blink On" : "Loop Blink Off");
 }
 
 void finish_repeat_state(void* context)
@@ -61,6 +83,7 @@ void finish_repeat_state(void* context)
 
         if (blink->completed_blink_count >= blink->target_blink_count)
         {
+            send_log(blink, LOG_MESSAGE_TYPE_LOG, "Repeat completed");
             return;
         }
 
@@ -101,20 +124,27 @@ extern "C" esp_err_t blink_init(blink_t* blink, const blink_config_t* configurat
     blink->current_state = DISABLED;
 
     gpio_config_t gpio_configuration = {
-    .pin_bit_mask = 1ULL << static_cast<uint32_t>(configuration->gpio_number),
-    .mode = GPIO_MODE_OUTPUT,
-    .pull_up_en = GPIO_PULLUP_DISABLE,
-    .pull_down_en = GPIO_PULLDOWN_DISABLE,
-    .intr_type = GPIO_INTR_DISABLE
-	};
+        .pin_bit_mask = 1ULL << static_cast<uint32_t>(configuration->gpio_number),
+        .mode = GPIO_MODE_OUTPUT,
+        .pull_up_en = GPIO_PULLUP_DISABLE,
+        .pull_down_en = GPIO_PULLDOWN_DISABLE,
+        .intr_type = GPIO_INTR_DISABLE
+    };
     const esp_err_t configuration_result = gpio_config(&gpio_configuration);
     if (configuration_result != ESP_OK)
     {
+        send_log(blink, LOG_MESSAGE_TYPE_ERROR, "GPIO initialization failed");
         return configuration_result;
     }
 
     blink->initialized = true;
-    return blink_set_state(blink, DISABLED);
+    const esp_err_t state_result = blink_set_state(blink, DISABLED);
+    if (state_result == ESP_OK)
+    {
+        send_log(blink, LOG_MESSAGE_TYPE_LOG, "Initialized");
+    }
+
+    return state_result;
 }
 
 extern "C" esp_err_t blink_once(blink_t* blink, uint64_t on_milliseconds)
@@ -136,10 +166,17 @@ extern "C" esp_err_t blink_once(blink_t* blink, uint64_t on_milliseconds)
         return state_result;
     }
 
-    return schedule_once(blink, on_milliseconds, finish_once, "Blink Once");
+    const esp_err_t schedule_result = schedule_once(blink, on_milliseconds, finish_once, "Blink Once");
+    if (schedule_result == ESP_OK)
+    {
+        send_log(blink, LOG_MESSAGE_TYPE_LOG, "One-shot started");
+    }
+
+    return schedule_result;
 }
 
-extern "C" esp_err_t blink_repeat(blink_t* blink, uint32_t repeat_count, uint64_t on_milliseconds, uint64_t off_milliseconds)
+extern "C" esp_err_t blink_repeat(blink_t* blink, uint32_t repeat_count, uint64_t on_milliseconds,
+                                   uint64_t off_milliseconds)
 {
     if (blink == nullptr || !blink->initialized || repeat_count == 0U || on_milliseconds == 0U ||
         off_milliseconds == 0U)
@@ -164,7 +201,13 @@ extern "C" esp_err_t blink_repeat(blink_t* blink, uint32_t repeat_count, uint64_
         return state_result;
     }
 
-    return schedule_once(blink, on_milliseconds, finish_repeat_state, "Repeat Blink On");
+    const esp_err_t schedule_result = schedule_once(blink, on_milliseconds, finish_repeat_state, "Repeat Blink On");
+    if (schedule_result == ESP_OK)
+    {
+        send_log(blink, LOG_MESSAGE_TYPE_LOG, "Repeat started");
+    }
+
+    return schedule_result;
 }
 
 extern "C" esp_err_t blink_loop(blink_t* blink, uint64_t on_milliseconds, uint64_t off_milliseconds)
@@ -189,7 +232,13 @@ extern "C" esp_err_t blink_loop(blink_t* blink, uint64_t on_milliseconds, uint64
         return state_result;
     }
 
-    return schedule_once(blink, on_milliseconds, finish_loop_state, "Loop Blink On");
+    const esp_err_t schedule_result = schedule_once(blink, on_milliseconds, finish_loop_state, "Loop Blink On");
+    if (schedule_result == ESP_OK)
+    {
+        send_log(blink, LOG_MESSAGE_TYPE_LOG, "Loop started");
+    }
+
+    return schedule_result;
 }
 
 extern "C" esp_err_t blink_stop(blink_t* blink)
@@ -199,15 +248,27 @@ extern "C" esp_err_t blink_stop(blink_t* blink)
         return ESP_ERR_INVALID_ARG;
     }
 
-    if (blink->delay_subscription_id != 0U)
+    const bool was_running = blink->delay_subscription_id != 0U;
+    if (was_running)
     {
-        async_delay_unsubscribe(blink->configuration.async_delay, blink->delay_subscription_id);
+        if (!async_delay_unsubscribe(blink->configuration.async_delay, blink->delay_subscription_id))
+        {
+            send_log(blink, LOG_MESSAGE_TYPE_WARNING, "Delay subscription was not found while stopping");
+        }
+
         blink->delay_subscription_id = 0U;
     }
 
     blink->completed_blink_count = 0U;
     blink->target_blink_count = 0U;
-    return blink_set_state(blink, DISABLED);
+    const esp_err_t state_result = blink_set_state(blink, DISABLED);
+
+    if (was_running && state_result == ESP_OK)
+    {
+        send_log(blink, LOG_MESSAGE_TYPE_LOG, "Stopped");
+    }
+
+    return state_result;
 }
 
 extern "C" esp_err_t blink_set_state(blink_t* blink, blink_state_t state)
@@ -225,6 +286,10 @@ extern "C" esp_err_t blink_set_state(blink_t* blink, blink_state_t state)
     {
         blink->current_state = state;
     }
+    else
+    {
+        send_log(blink, LOG_MESSAGE_TYPE_ERROR, "Failed to update GPIO state");
+    }
 
     return result;
 }
@@ -241,7 +306,13 @@ extern "C" bool blink_is_running(const blink_t* blink)
 
 Blink::Blink(AsyncDelay& async_delay_arg, gpio_num_t gpio_number, const BlinkOptions& options)
 {
-    const blink_config_t configuration = {async_delay_arg.native_handle(), gpio_number, options.active_high ? 1U : 0U};
+    const blink_config_t configuration = {
+        async_delay_arg.native_handle(),
+        gpio_number,
+        options.active_high ? 1U : 0U,
+        options.logger,
+        options.enable_logs
+    };
     initialization_result_value = blink_init(&native_instance, &configuration);
 }
 

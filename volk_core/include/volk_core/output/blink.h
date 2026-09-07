@@ -5,6 +5,7 @@
 
 #include <driver/gpio.h>
 #include <esp_err.h>
+#include "volk_core/system/logger.h"
 #include "volk_core/timing/async_delay.h"
 
 #ifdef __cplusplus
@@ -23,6 +24,8 @@ typedef struct blink_config_t
     async_delay_t* async_delay;
     gpio_num_t gpio_number;
     uint32_t active_level;
+    logger_t* logger;
+    bool enable_logs;
 } blink_config_t;
 
 typedef struct blink_t blink_t;

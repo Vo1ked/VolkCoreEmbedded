@@ -5,6 +5,7 @@
 #include <stdint.h>
 
 #include "volk_core/subscriptions/subscriptions.h"
+#include "volk_core/system/logger.h"
 #include "volk_core/timing/time_counter.h"
 
 #ifdef __cplusplus
@@ -16,13 +17,11 @@ extern "C"
 #define ASYNC_DELAY_SUBSCRIPTION_NAME_CAPACITY 64U
 
 typedef subscription_callback_t async_delay_callback_t;
-typedef void (*async_delay_log_callback_t)(void* context, const char* message);
 
 typedef struct async_delay_config_t
 {
     time_counter_t time_counter;
-    void* log_context;
-    async_delay_log_callback_t log_callback;
+    logger_t* logger;
     size_t maximum_subscriptions_count;
     bool enable_logs;
 } async_delay_config_t;
@@ -49,7 +48,6 @@ typedef struct async_delay_methods_t
     bool (*unsubscribe)(async_delay_t* async_delay, subscription_id_t subscription_id);
     void (*tick)(async_delay_t* async_delay);
     void (*clear)(async_delay_t* async_delay);
-    
 } async_delay_methods_t;
 
 struct async_delay_t

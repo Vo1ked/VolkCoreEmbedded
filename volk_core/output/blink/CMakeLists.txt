@@ -6,4 +6,5 @@ idf_component_register(
     REQUIRES
         async_delay
         esp_driver_gpio
+        logger
 )

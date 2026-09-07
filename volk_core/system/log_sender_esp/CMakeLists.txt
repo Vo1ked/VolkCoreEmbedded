@@ -1,0 +1,9 @@
+idf_component_register(
+    SRCS
+        "log_sender_esp.cpp"
+    INCLUDE_DIRS
+        "../../include"
+    REQUIRES
+        logger
+        log
+)
