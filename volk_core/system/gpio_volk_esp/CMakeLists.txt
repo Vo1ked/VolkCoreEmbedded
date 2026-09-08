@@ -1,0 +1,9 @@
+idf_component_register(
+    SRCS
+        "gpio_volk_esp.c"
+    INCLUDE_DIRS
+        "../../include"
+    REQUIRES
+        gpio_volk
+        esp_driver_gpio
+)
