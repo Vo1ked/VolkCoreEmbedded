@@ -25,7 +25,8 @@ volk_core/
 │   └── map/
 ├── output/
 │   ├── blink/
-│   └── pwm/
+│   ├── pwm/
+│   └── pwm_esp/
 ├── subscriptions/
 │   └── subscriptions/
 └── timing/
@@ -76,6 +77,10 @@ idf_component_register(
 
 ESP-IDF will add these components and their transitive dependencies to the build.
 Other discovered VolkCore components will not be compiled.
+
+Platform-independent components use adapters for hardware access. For example,
+`pwm` contains only portable C logic, while `pwm_esp` implements its adapter
+with the ESP-IDF LEDC driver.
 
 Include public headers through their namespace:
 

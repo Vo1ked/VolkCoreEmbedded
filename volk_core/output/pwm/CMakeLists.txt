@@ -1,9 +1,6 @@
 idf_component_register(
     SRCS
-        "pwm.cpp"
+        "pwm.c"
     INCLUDE_DIRS
         "../../include"
-    REQUIRES
-        esp_driver_gpio
-        esp_driver_ledc
 )

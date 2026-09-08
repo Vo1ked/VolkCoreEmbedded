@@ -16,6 +16,7 @@ idf_component_register(
         log_sender_esp
         logger
         pwm
+        pwm_esp
         subscriptions
         time_counter
         value_animator
