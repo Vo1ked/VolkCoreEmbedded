@@ -34,4 +34,9 @@ void send_stm_log(void *context, log_message_type_t message_type, const char *ta
 	HAL_UART_Transmit(sender_context->uart_handle, (uint8_t *)(message), (uint16_t)(message_length), sender_context->timeout_milliseconds);
 }
 
-log_sender_t log_sender_stm_create(log_sender_stm_context_t *context) { return log_sender_t{context, send_stm_log}; }
+log_sender_t log_sender_stm_create(log_sender_stm_context_t *context) { 
+	return (log_sender_t){
+    .context = context,
+    .send = send_stm_log
+	};
+}
