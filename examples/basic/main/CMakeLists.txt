@@ -11,9 +11,13 @@ idf_component_register(
         ease
         esp_adc
         freertos
+        gpio_volk_esp
         ldr
         log
+        log_sender_esp
+        logger
         pwm
         subscriptions
         time_counter
+        value_animator
 )
