@@ -1,6 +1,6 @@
 idf_component_register(
     SRCS
-        "logger.cpp"
+        "logger.c"
     INCLUDE_DIRS
         "../../include"
 )

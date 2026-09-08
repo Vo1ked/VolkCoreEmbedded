@@ -1,9 +1,7 @@
 #include "volk_core/system/log_sender_esp.h"
-
 #include <esp_log.h>
 
-namespace
-{
+
 void send_esp_log(void* context, log_message_type_t message_type, const char* tag, const char* text)
 {
     (void)context;
@@ -23,9 +21,11 @@ void send_esp_log(void* context, log_message_type_t message_type, const char* ta
             break;
     }
 }
-}
 
-extern "C" log_sender_t log_sender_esp_create(void)
+log_sender_t log_sender_esp_create(void)
 {
-    return log_sender_t{nullptr, send_esp_log};
+    return (log_sender_t){
+        .context = NULL,
+        .send = send_esp_log
+    };
 }

@@ -16,16 +16,8 @@ typedef struct logger_config_t
 
 typedef struct logger_t logger_t;
 
-typedef struct logger_methods_t
-{
-    void (*log)(logger_t* logger, const char* tag, const char* text);
-    void (*warning)(logger_t* logger, const char* tag, const char* text);
-    void (*error)(logger_t* logger, const char* tag, const char* text);
-} logger_methods_t;
-
 struct logger_t
 {
-    const logger_methods_t* methods;
     logger_config_t configuration;
     bool initialized;
 };
