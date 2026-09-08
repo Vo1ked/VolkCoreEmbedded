@@ -5,14 +5,13 @@ idf_component_register(
         "."
     REQUIRES
         async_delay
+        adc_calibration
         blink
         button_state_machine
-        callibration
         ease
         esp_adc
         freertos
         gpio_volk_esp
-        ldr
         log
         log_sender_esp
         logger

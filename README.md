@@ -18,8 +18,6 @@ volk_core/
 │   └── value_animator/
 ├── input/
 │   ├── button_state_machine/
-│   ├── callibration/
-│   ├── ldr/
 │   └── potentiometer/
 ├── math/
 │   ├── clamp/

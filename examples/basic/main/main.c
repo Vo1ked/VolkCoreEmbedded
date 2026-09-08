@@ -8,9 +8,8 @@
 #include <freertos/task.h>
 
 #include "volk_core/animation/value_animator.h"
+#include "volk_core/input/adc_calibration.h"
 #include "volk_core/input/button_state_machine.h"
-#include "volk_core/input/callibration.h"
-#include "volk_core/input/ldr.h"
 #include "volk_core/math/ease.h"
 #include "volk_core/output/blink.h"
 #include "volk_core/output/pwm.h"
@@ -33,8 +32,7 @@ static logger_t logger;
 static pwm_t pulse_width_modulation;
 static ease_t ease;
 static value_animator_t value_animator;
-static callibration_t calibration;
-static ldr_t light_dependent_resistor;
+static adc_calibration_t adc_calibration;
 static button_state_machine_t button_state_machine;
 static adc_oneshot_unit_handle_t adc_unit_handle;
 
@@ -53,23 +51,12 @@ static void on_animation_value_changed(void *context, float value) {
 	}
 }
 
-static void on_light_value_changed(void *context, float value) {
+static void on_adc_calibration_update(void *context, void *arg) {
 	(void)context;
-	ESP_LOGI(log_tag, "LDR value: %.0f", (double)value);
-}
-
-static void on_calibration_completed(void *context, int value) {
-	ldr_t *light_dependent_resistor_instance = context;
-	ESP_LOGI(log_tag, "Calibration value: %d", value);
-
-	const value_subscription_t light_subscription = {
-		.context = NULL, .callback = on_light_value_changed};
-
-	const esp_err_t result =
-		ldr_start(light_dependent_resistor_instance, light_subscription);
-
-	if (result != ESP_OK) {
-		ESP_LOGE(log_tag, "LDR start failed: %s", esp_err_to_name(result));
+	const adc_calibration_data_t *data = arg;
+	if (data != NULL) {
+		ESP_LOGI(log_tag, "ADC raw: %d, voltage: %d mV", data->raw_value,
+				 data->voltage_millivolts);
 	}
 }
 
@@ -128,7 +115,7 @@ static bool initialize_async_delay(void) {
 		.enable_logs = true};
 
 	if (!async_delay_init(&async_delay, &async_delay_configuration)) {
-		logger_error(&logger, log_tag, "AsyncDelay initialization failed");
+		logger_error(&logger, log_tag, "Async delay initialization failed");
 		return false;
 	}
 
@@ -217,36 +204,31 @@ static bool initialize_adc(void) {
 	return true;
 }
 
-static bool initialize_calibration(void) {
-	const callibration_config_t calibration_configuration =
-		callibration_default_configuration(&async_delay, adc_unit_handle,
-										   ADC_CHANNEL_9);
-	if (callibration_init(&calibration, &calibration_configuration) != ESP_OK) {
-		logger_error(&logger, log_tag, "Calibration initialization failed");
+static bool initialize_adc_calibration(void) {
+	const adc_calibration_config_t configuration = {
+		.async_delay = &async_delay,
+		.read_delay_milliseconds = 10U,
+		.calibration_configuration = {
+			.unit_id = ADC_UNIT_1,
+			.chan = ADC_CHANNEL_9,
+			.atten = ADC_ATTEN_DB_12,
+			.bitwidth = ADC_BITWIDTH_DEFAULT},
+		.adc_handle = adc_unit_handle};
+
+	if (adc_calibration_init(&adc_calibration, &configuration) != ESP_OK) {
+		logger_error(&logger, log_tag, "ADC calibration initialization failed");
 		return false;
 	}
 
 	return true;
 }
 
-static bool initialize_ldr(void) {
-	const ldr_config_t light_dependent_resistor_configuration =
-		ldr_default_configuration(&async_delay, adc_unit_handle, ADC_CHANNEL_9);
-	if (ldr_init(&light_dependent_resistor,
-			 &light_dependent_resistor_configuration) != ESP_OK) {
-		logger_error(&logger, log_tag, "LDR initialization failed");
-		return false;
-	}
-
-	return true;
-}
-
-static bool run_calibration_example(void) {
-	const integer_subscription_t calibration_subscription = {
-		.context = &light_dependent_resistor,
-		.callback = on_calibration_completed};
-	return callibration_calibrate(&calibration, calibration_subscription) ==
-		   ESP_OK;
+static bool run_adc_calibration_example(void) {
+	const arg_subscription_t update_subscription = {
+		.context = NULL,
+		.arg = NULL,
+		.callback = on_adc_calibration_update};
+	return adc_calibration_start(&adc_calibration, update_subscription) == ESP_OK;
 }
 
 static bool initialize_button(void) {
@@ -309,8 +291,8 @@ void app_main(void) {
 	}
 	run_value_animator_example();
 
-	if (!initialize_adc() || !initialize_calibration() || !initialize_ldr() ||
-		!run_calibration_example()) {
+	if (!initialize_adc() || !initialize_adc_calibration() ||
+		!run_adc_calibration_example()) {
 		return;
 	}
 

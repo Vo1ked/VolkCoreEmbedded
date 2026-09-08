@@ -8,7 +8,7 @@ This standalone ESP-IDF project connects the component collection from this repo
 | --- | --- |
 | Blink output | GPIO2 |
 | Button input | GPIO4 |
-| ADC input for calibration and LDR | GPIO10 / ADC1 channel 9 |
+| ADC calibration input | GPIO10 / ADC1 channel 9 |
 | PWM output | GPIO11 |
 | Generic `gpio_volk` output | GPIO12 |
 

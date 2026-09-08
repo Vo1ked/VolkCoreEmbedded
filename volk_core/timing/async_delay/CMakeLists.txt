@@ -1,6 +1,6 @@
 idf_component_register(
     SRCS
-        "async_delay.cpp"
+        "async_delay.c"
     INCLUDE_DIRS
         "../../include"
     REQUIRES

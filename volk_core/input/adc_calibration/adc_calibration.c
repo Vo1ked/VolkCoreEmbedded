@@ -3,7 +3,7 @@
 #include "esp_log.h"
 #include "volk_core/timing/async_delay.h"
 
-const adc_calibration_method_t adc_callibration_methods = {
+const adc_calibration_method_t adc_calibration_methods = {
     adc_calibration_start,
     adc_calibration_stop
 };
@@ -32,7 +32,7 @@ esp_err_t adc_calibration_init(adc_calibration_t* calibration,const adc_calibrat
 	}
 	esp_err_t result;
 	calibration->configuration = *config;
-	calibration->methods = &adc_callibration_methods;
+	calibration->methods = &adc_calibration_methods;
 	calibration->is_running = false;
 	calibration->delay_subscription_id = 0U;
 	
