@@ -1,6 +1,6 @@
 idf_component_register(
     SRCS
-        "time_counter_esp.cpp"
+        "time_counter_esp.c"
     INCLUDE_DIRS
         "../../include"
     REQUIRES

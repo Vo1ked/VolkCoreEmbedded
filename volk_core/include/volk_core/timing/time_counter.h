@@ -3,25 +3,16 @@
 #include <stdint.h>
 
 #ifdef __cplusplus
-extern "C"
-{
+extern "C" {
 #endif
 
-typedef uint64_t (*milliseconds_callback_t)(void* context);
+typedef uint64_t (*milliseconds_callback_t)(void *context);
 
-typedef struct time_counter_t
-{
-    void* context;
-    milliseconds_callback_t get_milliseconds;
+typedef struct time_counter_t {
+	void *context;
+	milliseconds_callback_t get_milliseconds;
 } time_counter_t;
 
 #ifdef __cplusplus
 }
-
-class time_counter
-{
-public:
-    virtual ~time_counter() = default;
-    virtual uint64_t get_time_milliseconds() const = 0;
-};
 #endif
