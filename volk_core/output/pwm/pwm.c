@@ -4,7 +4,10 @@
 #include <string.h>
 
 static bool is_valid_configuration(const pwm_config_t *configuration) {
-	return configuration != NULL && configuration->adapter.initialize != NULL && configuration->adapter.set_frequency != NULL && configuration->adapter.set_level != NULL && configuration->adapter.stop != NULL && configuration->frequency_hertz > 0U && configuration->duty_resolution_bits > 0U && configuration->duty_resolution_bits < 32U;
+	return configuration != NULL && configuration->adapter.initialize != NULL 
+	&& configuration->adapter.set_frequency != NULL && configuration->adapter.set_level != NULL 
+	&& configuration->adapter.stop != NULL && configuration->frequency_hertz > 0U 
+	&& configuration->duty_resolution_bits > 0U && configuration->duty_resolution_bits < 32U;
 }
 
 pwm_config_t pwm_default_configuration(pwm_adapter_t adapter) { return (pwm_config_t){.adapter = adapter, .frequency_hertz = 1000U, .duty_resolution_bits = 8U, .output_invert = false}; }

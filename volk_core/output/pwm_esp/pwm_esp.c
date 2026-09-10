@@ -20,7 +20,15 @@ static bool initialize(void *context, uint32_t frequency_hertz, uint8_t duty_res
 		return false;
 	}
 
-	const ledc_channel_config_t channel_configuration = {.gpio_num = (int)esp_context->gpio_number, .speed_mode = esp_context->speed_mode, .channel = esp_context->channel, .intr_type = LEDC_INTR_DISABLE, .timer_sel = esp_context->timer, .duty = 0U, .hpoint = 0U, .flags.output_invert = output_invert ? 1U : 0U};
+	const ledc_channel_config_t channel_configuration = {
+		.gpio_num = (int)esp_context->gpio_number,
+		.speed_mode = esp_context->speed_mode, 
+		.channel = esp_context->channel, 
+		.intr_type = LEDC_INTR_DISABLE, 
+		.timer_sel = esp_context->timer, 
+		.duty = 0U, 
+		.hpoint = 0U, 
+		.flags.output_invert = output_invert ? 1U : 0U};
 
 	return ledc_channel_config(&channel_configuration) == ESP_OK;
 }
@@ -64,5 +72,11 @@ pwm_adapter_t pwm_esp_create(pwm_esp_context_t *context, gpio_num_t gpio_number)
 	context->channel = LEDC_CHANNEL_0;
 	context->clock_source = LEDC_AUTO_CLK;
 
-	return (pwm_adapter_t){.context = context, .initialize = initialize, .set_frequency = set_frequency, .set_level = set_level, .stop = stop};
+	return (pwm_adapter_t){
+		.context = context, 
+		.initialize = initialize, 
+		.set_frequency = set_frequency, 
+		.set_level = set_level, 
+		.stop = stop};
 }
+
