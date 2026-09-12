@@ -51,7 +51,7 @@ Include the component collection and restrict the initial component set before E
 cmake_minimum_required(VERSION 3.16)
 
 include(
-    "${CMAKE_CURRENT_LIST_DIR}/external/VolkCoreEmbedded/volk_core.cmake"
+    "${CMAKE_CURRENT_LIST_DIR}/VolkCoreEmbedded/volk_core.cmake"
 )
 
 set(COMPONENTS main)
