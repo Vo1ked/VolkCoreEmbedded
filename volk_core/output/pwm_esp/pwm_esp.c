@@ -19,7 +19,9 @@ static bool initialize(void *context, uint32_t frequency_hertz, uint8_t duty_res
 	if (ledc_timer_config(&timer_configuration) != ESP_OK) {
 		return false;
 	}
-
+	if (ledc_fade_func_install(0) != ESP_OK) {
+		return false;
+	}
 	const ledc_channel_config_t channel_configuration = {
 		.gpio_num = (int)esp_context->gpio_number,
 		.speed_mode = esp_context->speed_mode, 
@@ -47,8 +49,10 @@ static bool set_frequency(void *context, uint32_t frequency_hertz) {
 	if (esp_context == NULL || frequency_hertz == 0U) {
 		return false;
 	}
-
-	return ledc_set_freq(esp_context->speed_mode, esp_context->timer, frequency_hertz) != 0U;
+	if (ledc_set_freq(esp_context->speed_mode, esp_context->timer, frequency_hertz) != ESP_OK) {
+		return false;
+	}
+	return true;
 }
 
 static bool stop(void *context, bool idle_level) {
@@ -56,8 +60,10 @@ static bool stop(void *context, bool idle_level) {
 	if (esp_context == NULL) {
 		return false;
 	}
-
-	return ledc_stop(esp_context->speed_mode, esp_context->channel, idle_level ? 1U : 0U) == ESP_OK;
+	if (ledc_stop(esp_context->speed_mode, esp_context->channel, idle_level ? 1U : 0U) != ESP_OK) {
+		return false;
+	}
+	return true;
 }
 
 pwm_adapter_t pwm_esp_create(pwm_esp_context_t *context, gpio_num_t gpio_number) {
