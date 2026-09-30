@@ -9,6 +9,7 @@ volk_core/
 ├── include/
 │   └── volk_core/
 │       ├── animation/
+│       ├── communication/
 │       ├── input/
 │       ├── math/
 │       ├── output/
@@ -16,6 +17,10 @@ volk_core/
 │       └── timing/
 ├── animation/
 │   └── value_animator/
+├── communication/
+│   ├── uart/
+│   ├── uart_esp/
+│   └── uart_stm/
 ├── input/
 │   ├── button_state_machine/
 │   └── potentiometer/
@@ -34,7 +39,8 @@ volk_core/
     └── time_counter/
 ```
 
-Each leaf directory is an independent ESP-IDF component with its own `CMakeLists.txt`.
+ESP-compatible leaf directories are independent ESP-IDF components with their own `CMakeLists.txt`.
+STM-only adapters are added directly to the STM project and are excluded from ESP-IDF builds.
 All public headers share one include root and use the `volk_core/<category>/<header>` namespace.
 
 ## Add to another ESP-IDF project
@@ -90,3 +96,9 @@ Include public headers through their namespace:
 ```
 
 See `examples/basic` for component declarations and minimal C usage.
+
+See [examples/uart_counter](examples/uart_counter/README.md) for a standalone
+ESP32-S3 UART counter exchange with receive/transmit callbacks and logging.
+
+UART lives in `communication`; see [its documentation](volk_core/communication/uart/README.md)
+for packet sizes, callbacks, platform adapters and optional logging through the existing `logger`.

@@ -1,0 +1,12 @@
+idf_component_register(
+    SRCS
+        "main.c"
+    INCLUDE_DIRS
+        "."
+    REQUIRES
+        uart
+        uart_esp
+        esp_timer
+        logger
+        log_sender_esp
+)
