@@ -8,6 +8,7 @@ idf_component_register(
         adc_calibration
         blink
         button_state_machine
+        button_esp
         ease
         esp_adc
         freertos

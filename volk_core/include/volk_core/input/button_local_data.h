@@ -1,10 +1,7 @@
 #pragma once
-
 #include <stdint.h>
 
-struct ButtonLocalData
-{
-public:
-    int total_click_count = 0;
-    uint64_t last_click_start_milliseconds = 0U;
-};
+typedef struct button_local_data_t {
+	uint32_t total_click_count;
+	uint32_t last_click_start_milliseconds;
+} button_local_data_t;

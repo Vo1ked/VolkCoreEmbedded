@@ -22,6 +22,8 @@ volk_core/
 │   ├── uart_esp/
 │   └── uart_stm/
 ├── input/
+│   ├── button_esp/
+│   ├── button_stm/
 │   ├── button_state_machine/
 │   └── potentiometer/
 ├── math/
@@ -102,3 +104,7 @@ ESP32-S3 UART counter exchange with receive/transmit callbacks and logging.
 
 UART lives in `communication`; see [its documentation](volk_core/communication/uart/README.md)
 for packet sizes, callbacks, platform adapters and optional logging through the existing `logger`.
+
+The [button state machine](volk_core/input/button_state_machine/README.md) is portable C
+with ESP32 and STM32F4 adapters. It reuses GPIO, time-counter and logger interfaces,
+debounces press/release in `tick()` and needs neither C++ nor dynamic allocation.

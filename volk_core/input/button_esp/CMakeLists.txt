@@ -1,0 +1,12 @@
+idf_component_register(
+    SRCS
+        "button_esp.c"
+    INCLUDE_DIRS
+        "../../include"
+    REQUIRES
+        button_state_machine
+        gpio_volk_esp
+        time_counter
+        esp_timer
+        freertos
+)

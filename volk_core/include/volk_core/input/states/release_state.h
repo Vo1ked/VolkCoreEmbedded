@@ -1,12 +1,9 @@
 #pragma once
-
 #include "volk_core/input/button_state.h"
-
-class ReleaseState final : public ButtonState
-{
-public:
-    explicit ReleaseState(ButtonStateMachine& button_state_machine_arg);
-
-    void enter() override;
-    const char* get_name() const override;
-};
+#ifdef __cplusplus
+extern "C" {
+#endif
+extern const button_state_t button_release_state;
+#ifdef __cplusplus
+}
+#endif

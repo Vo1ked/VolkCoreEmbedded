@@ -1,5 +1,6 @@
 #include <stdbool.h>
 #include <stdint.h>
+#include <stdio.h>
 
 #include <driver/gpio.h>
 #include <esp_err.h>
@@ -9,6 +10,7 @@
 
 #include "volk_core/animation/value_animator.h"
 #include "volk_core/input/adc_calibration.h"
+#include "volk_core/input/button_esp.h"
 #include "volk_core/input/button_state_machine.h"
 #include "volk_core/math/ease.h"
 #include "volk_core/output/blink.h"
@@ -36,6 +38,7 @@ static ease_t ease;
 static value_animator_t value_animator;
 static adc_calibration_t adc_calibration;
 static button_state_machine_t button_state_machine;
+static button_esp_context_t button_context;
 static adc_oneshot_unit_handle_t adc_unit_handle;
 
 static void on_delay_completed(void *context) {
@@ -59,9 +62,11 @@ static void on_adc_calibration_update(void *context, void *arg) {
 }
 
 static void on_button_event(void *context, button_state_machine_t *button_state_machine_instance, button_event_id_t event_id) {
-	(void)context;
 	(void)button_state_machine_instance;
-	ESP_LOGI(log_tag, "Button event: %u", (unsigned int)event_id);
+	logger_t *event_logger = context;
+	char message[48];
+	snprintf(message, sizeof(message), "Application received button event: %u", (unsigned int)event_id);
+	logger_log(event_logger, log_tag, message);
 }
 
 static bool initialize_logger(void) {
@@ -190,12 +195,14 @@ static bool run_adc_calibration_example(void) {
 }
 
 static bool initialize_button(void) {
-	button_state_machine_config_t button_configuration = button_state_machine_default_configuration(GPIO_NUM_4);
+	button_state_machine_config_t button_configuration = button_state_machine_default_configuration(button_esp_create(&button_context, GPIO_NUM_4));
 	button_configuration.enable_long_press = true;
-	button_configuration.event_subscription.context = NULL;
+	button_configuration.logger = &logger;
+	button_configuration.enable_logs = true;
+	button_configuration.event_subscription.context = &logger;
 	button_configuration.event_subscription.callback = on_button_event;
 
-	if (button_state_machine_init(&button_state_machine, &button_configuration) != ESP_OK) {
+	if (button_state_machine_init(&button_state_machine, &button_configuration) != BUTTON_RESULT_OK) {
 		logger_error(&logger, log_tag, "Button initialization failed");
 		return false;
 	}
@@ -203,13 +210,13 @@ static bool initialize_button(void) {
 	return true;
 }
 
-static bool run_button_example(void) { return button_state_machine_start(&button_state_machine) == ESP_OK; }
+static bool run_button_example(void) { return button_state_machine_start(&button_state_machine) == BUTTON_RESULT_OK; }
 
 static void run_event_loop(void) {
 	while (true) {
 		async_delay_tick(&async_delay);
 		button_state_machine_tick(&button_state_machine);
-		vTaskDelay(pdMS_TO_TICKS(1U));
+		vTaskDelay(1);
 	}
 }
 

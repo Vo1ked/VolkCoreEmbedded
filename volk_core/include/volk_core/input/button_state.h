@@ -1,35 +1,24 @@
 #pragma once
 
-#include <stdint.h>
-
-#include "volk_core/input/button_local_data.h"
 #include "volk_core/input/button_state_types.h"
 
-class ButtonStateMachine;
+#ifdef __cplusplus
+extern "C" {
+#endif
 
-class ButtonState
-{
-public:
-    explicit ButtonState(ButtonStateMachine& button_state_machine_arg);
-    virtual ~ButtonState();
+typedef struct button_state_machine_t button_state_machine_t;
+typedef void (*button_state_callback_t)(button_state_machine_t *button, void *context);
+typedef void (*button_state_tick_callback_t)(button_state_machine_t *button, void *context, uint32_t now_milliseconds);
 
-    virtual void enter();
-    virtual void exit();
-    virtual void tick(uint64_t current_milliseconds);
-    virtual const char* get_name() const = 0;
+/* Immutable state descriptions may be shared. Mutable data lives in state_context. */
+typedef struct button_state_t {
+	button_state_id_t id;
+	const char *name;
+	button_state_callback_t enter;
+	button_state_tick_callback_t tick;
+	button_state_callback_t exit;
+} button_state_t;
 
-    bool can_be_disposed() const;
-
-protected:
-    void request_transition(ButtonEventId event_id);
-
-    ButtonStateMachine& button_state_machine;
-    ButtonLocalData& data;
-    bool is_exit_in_progress = false;
-    bool can_be_disposed_flag = false;
-
-private:
-    friend class ButtonStateMachine;
-
-    void prepare_for_enter();
-};
+#ifdef __cplusplus
+}
+#endif
