@@ -1,30 +1,31 @@
-# Basic ESP-IDF example
+# Базовий приклад ESP-IDF
 
-This standalone ESP-IDF project connects the component collection from this repository and demonstrates the C API of every module.
+Цей окремий проєкт ESP-IDF підключає компоненти бібліотеки й демонструє C API
+кожного модуля.
 
-## Example pin assignment
+## Призначення виводів у прикладі
 
-| Feature | ESP32-S3 pin |
+| Пристрій | Вивід ESP32-S3 |
 | --- | --- |
-| Blink output | GPIO2 |
-| Button input | GPIO4 |
-| ADC calibration input | GPIO10 / ADC1 channel 9 |
-| PWM output | GPIO11 |
-| Generic `gpio_volk` output | GPIO12 |
+| Світлодіод із миготінням | GPIO2 |
+| Вхід кнопки | GPIO4 |
+| Вхід калібрування АЦП | GPIO10 / канал 9 ADC1 |
+| Вихід PWM | GPIO11 |
+| Звичайний вихід `gpio_volk` | GPIO12 |
 
-Adjust the pins before flashing if your board uses them for other hardware.
+Перед прошиванням перевірте, чи не зайняті ці виводи іншим обладнанням плати.
 
-The button uses `button_esp_create()` with a pull-down and an active-high input.
-It runs the portable C state machine from `tick()`, reports events through the
-existing C callback and writes diagnostics through `logger`. This example selects
-`long_press_button_config_create()`. Mutable press data and timing settings travel
-between states in a separate `button_state_context_t`. GPIO interrupts queue edges
-and notify the owning task; debounce, state callbacks and logging run outside ISR.
-The component uses C without dynamic allocation for its state machine or edge queue.
-See [the button documentation](../../volk_core/input/button_state_machine/README.md)
-for the STM32 adapter and migration from the old C++ implementation.
+Кнопка використовує `button_esp_create()` з підтяжкою до землі й активним
+високим рівнем. Переносима машина станів виконується з `tick()`, передає події
+через наявний C-обробник і пише діагностику через `logger`. У цьому прикладі
+обрано `long_press_button_config_create()`. Змінювані дані натискання та
+налаштування часу переходять між станами в окремому `button_state_context_t`.
+Переривання GPIO записують фронти в чергу й сповіщають задачу; фільтрація
+брязкоту, обробники станів і логи виконуються поза ISR. Машина станів та її
+черга не виділяють динамічну пам'ять. Докладніше про адаптер STM32 і перехід
+зі старої реалізації C++ — у [документації кнопки](../../volk_core/input/button_state_machine/README.md).
 
-## Build and run
+## Збирання та запуск
 
 ```bash
 cd examples/basic
@@ -33,4 +34,4 @@ idf.py build
 idf.py -p COM_PORT flash monitor
 ```
 
-Replace `COM_PORT` with the serial port used by the board.
+Замініть `COM_PORT` на послідовний порт своєї плати.

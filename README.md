@@ -1,8 +1,9 @@
 # VolkCoreEmbedded
 
-Reusable ESP-IDF components with C-compatible public APIs and optional C++ wrappers.
+Повторно використовувані компоненти ESP-IDF із публічними інтерфейсами,
+сумісними з C, та необов'язковими обгортками C++.
 
-## Repository structure
+## Структура репозиторію
 
 ```text
 volk_core/
@@ -41,19 +42,21 @@ volk_core/
     └── time_counter/
 ```
 
-ESP-compatible leaf directories are independent ESP-IDF components with their own `CMakeLists.txt`.
-STM-only adapters are added directly to the STM project and are excluded from ESP-IDF builds.
-All public headers share one include root and use the `volk_core/<category>/<header>` namespace.
+Кінцеві каталоги, сумісні з ESP, є окремими компонентами ESP-IDF із власними
+`CMakeLists.txt`. Адаптери лише для STM додаються безпосередньо до проєкту STM
+і не входять до збирання ESP-IDF. Усі публічні заголовки мають спільний корінь
+`include` та простір шляхів `volk_core/<category>/<header>`.
 
-## Add to another ESP-IDF project
+## Додавання до іншого проєкту ESP-IDF
 
-Add this repository as a Git submodule:
+Додайте цей репозиторій як підмодуль Git:
 
 ```bash
 git submodule add git@github.com:Vo1ked/VolkCoreEmbedded.git external/VolkCoreEmbedded
 ```
 
-Include the component collection and restrict the initial component set before ESP-IDF's `project.cmake`:
+Підключіть набір компонентів та обмежте початковий список перед
+`project.cmake` ESP-IDF:
 
 ```cmake
 cmake_minimum_required(VERSION 3.16)
@@ -69,7 +72,7 @@ include($ENV{IDF_PATH}/tools/cmake/project.cmake)
 project(my_esp_idf_project)
 ```
 
-Declare only the components used by the application:
+Оголосіть лише компоненти, потрібні застосунку:
 
 ```cmake
 idf_component_register(
@@ -83,31 +86,34 @@ idf_component_register(
 )
 ```
 
-ESP-IDF will add these components and their transitive dependencies to the build.
-Other discovered VolkCore components will not be compiled.
+ESP-IDF додасть ці компоненти та їхні залежності до збирання. Інші знайдені
+компоненти VolkCore не компілюватимуться.
 
-Platform-independent components use adapters for hardware access. For example,
-`pwm` contains only portable C logic, while `pwm_esp` implements its adapter
-with the ESP-IDF LEDC driver.
+Платформонезалежні компоненти отримують доступ до обладнання через адаптери.
+Наприклад, `pwm` містить переносиму логіку C, а `pwm_esp` реалізує адаптер
+за допомогою драйвера LEDC з ESP-IDF.
 
-Include public headers through their namespace:
+Підключайте публічні заголовки через їхній простір шляхів:
 
 ```c
 #include "volk_core/input/potentiometer.h"
 #include "volk_core/timing/async_delay.h"
 ```
 
-See `examples/basic` for component declarations and minimal C usage.
+Оголошення компонентів і прості приклади C наведено в [examples/basic](examples/basic/README.md).
 
-See [examples/uart_counter](examples/uart_counter/README.md) for a standalone
-ESP32-S3 UART counter exchange with receive/transmit callbacks and logging.
+В [examples/uart_counter](examples/uart_counter/README.md) є окремий приклад обміну
+лічильником через UART на ESP32-S3 з обробниками приймання й передавання та логуванням.
 
-UART lives in `communication`; see [its documentation](volk_core/communication/uart/README.md)
-for packet sizes, callbacks, platform adapters and optional logging through the existing `logger`.
+UART розташований у `communication`. Розміри пакетів, обробники, платформені
+адаптери й необов'язкове логування через наявний `logger` описано в
+[документації UART](volk_core/communication/uart/README.md).
 
-The [button state machine](volk_core/input/button_state_machine/README.md) is portable C
-with ESP32 and STM32F4 adapters. GPIO interrupts capture edges; state callbacks
-handle debounce and gestures in `tick()` using a shared mutable context. Basic and
-long-press graphs are supplied separately. The machine and edge queue use static
-storage. See [examples/button_double_click](examples/button_double_click/README.md)
-for custom states and project parameters passed through `state_context.user_data`.
+[Машина станів кнопки](volk_core/input/button_state_machine/README.md) написана
+на переносимому C та має адаптери для ESP32 і STM32F4. Переривання GPIO
+захоплюють фронти, а обробники станів виконують фільтрацію брязкоту та
+розпізнавання жестів у `tick()`, використовуючи спільний змінюваний контекст.
+Базовий граф і граф довгого натискання постачаються окремо. Машина та черга
+фронтів використовують статичну пам'ять. У
+[прикладі подвійного кліку](examples/button_double_click/README.md) показано
+власні стани й параметри проєкту, передані через `state_context.user_data`.
