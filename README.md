@@ -106,5 +106,8 @@ UART lives in `communication`; see [its documentation](volk_core/communication/u
 for packet sizes, callbacks, platform adapters and optional logging through the existing `logger`.
 
 The [button state machine](volk_core/input/button_state_machine/README.md) is portable C
-with ESP32 and STM32F4 adapters. It reuses GPIO, time-counter and logger interfaces,
-debounces press/release in `tick()` and needs neither C++ nor dynamic allocation.
+with ESP32 and STM32F4 adapters. GPIO interrupts capture edges; state callbacks
+handle debounce and gestures in `tick()` using a shared mutable context. Basic and
+long-press graphs are supplied separately. The machine and edge queue use static
+storage. See [examples/button_double_click](examples/button_double_click/README.md)
+for custom states and project parameters passed through `state_context.user_data`.

@@ -12,6 +12,7 @@
 #include "volk_core/input/adc_calibration.h"
 #include "volk_core/input/button_esp.h"
 #include "volk_core/input/button_state_machine.h"
+#include "volk_core/input/long_press_button_config.h"
 #include "volk_core/math/ease.h"
 #include "volk_core/output/blink.h"
 #include "volk_core/output/pwm.h"
@@ -39,6 +40,7 @@ static value_animator_t value_animator;
 static adc_calibration_t adc_calibration;
 static button_state_machine_t button_state_machine;
 static button_esp_context_t button_context;
+static button_state_context_t button_state_context;
 static adc_oneshot_unit_handle_t adc_unit_handle;
 
 static void on_delay_completed(void *context) {
@@ -195,8 +197,10 @@ static bool run_adc_calibration_example(void) {
 }
 
 static bool initialize_button(void) {
-	button_state_machine_config_t button_configuration = button_state_machine_default_configuration(button_esp_create(&button_context, GPIO_NUM_4));
-	button_configuration.enable_long_press = true;
+	button_state_context = button_state_context_default_configuration();
+	button_state_machine_config_t button_configuration = button_state_machine_default_configuration(button_esp_create(&button_context, GPIO_NUM_4), &button_state_context);
+	button_configuration.graph = long_press_button_config_create();
+	button_context.wakeup_task = xTaskGetCurrentTaskHandle();
 	button_configuration.logger = &logger;
 	button_configuration.enable_logs = true;
 	button_configuration.event_subscription.context = &logger;
@@ -216,7 +220,7 @@ static void run_event_loop(void) {
 	while (true) {
 		async_delay_tick(&async_delay);
 		button_state_machine_tick(&button_state_machine);
-		vTaskDelay(1);
+		ulTaskNotifyTake(pdTRUE, 1);
 	}
 }
 

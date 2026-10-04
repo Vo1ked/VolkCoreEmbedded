@@ -1,6 +1,9 @@
 idf_component_register(
     SRCS
         "button_state_machine.c"
+        "button_input.c"
+        "button_state_context.c"
+        "button_state_graph.c"
         "button_edge_queue.c"
         "default_button_config.c"
         "long_press_button_config.c"
