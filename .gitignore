@@ -17,6 +17,8 @@ compile_commands.json
 *.code-workspace
 .DS_Store
 Thumbs.db
+.project
+.cproject
 
 # Temporary files
 *.tmp

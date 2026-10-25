@@ -19,6 +19,8 @@ volk_core/
 ├── animation/
 │   └── value_animator/
 ├── communication/
+│   ├── i2c/
+│   ├── i2c_esp/
 │   ├── uart/
 │   ├── uart_esp/
 │   └── uart_stm/
@@ -108,6 +110,12 @@ ESP-IDF додасть ці компоненти та їхні залежнос�
 UART розташований у `communication`. Розміри пакетів, обробники, платформені
 адаптери й необов'язкове логування через наявний `logger` описано в
 [документації UART](volk_core/communication/uart/README.md).
+
+I2C має спільний інтерфейс, конфігурацію поточної платформи й логера та
+адаптер ESP32 на новому драйвері ESP-IDF. Підтримує кілька пристроїв,
+запис, читання, repeated START і перевірку адрес. Деталі наведено в
+[документації I2C](volk_core/communication/i2c/README.md), а готовий проєкт —
+у [examples/i2c_master](examples/i2c_master/README.md).
 
 [Машина станів кнопки](volk_core/input/button_state_machine/README.md) написана
 на переносимому C та має адаптери для ESP32 і STM32F4. Переривання GPIO
