@@ -11,6 +11,7 @@ volk_core/
 │   └── volk_core/
 │       ├── animation/
 │       ├── communication/
+│       ├── devices/
 │       ├── input/
 │       ├── math/
 │       ├── output/
@@ -21,9 +22,16 @@ volk_core/
 ├── communication/
 │   ├── i2c/
 │   ├── i2c_esp/
+│   ├── spi/
+│   ├── spi_esp/
 │   ├── uart/
 │   ├── uart_esp/
 │   └── uart_stm/
+├── devices/
+│   ├── climate_bme280/
+│   ├── memory_at24c32e/
+│   ├── oled_SSD1306/
+│   └── rts_ds1307/
 ├── input/
 │   ├── button_esp/
 │   ├── button_stm/
@@ -116,6 +124,12 @@ I2C має спільний інтерфейс, конфігурацію пот�
 запис, читання, repeated START і перевірку адрес. Деталі наведено в
 [документації I2C](volk_core/communication/i2c/README.md), а готовий проєкт —
 у [examples/i2c_master](examples/i2c_master/README.md).
+
+SPI має платформонезалежний синхронний інтерфейс і адаптер ESP32. Кілька
+пристроїв можуть використовувати спільну шину з окремими CS, частотами,
+режимами 0–3 та порядком бітів. Драйвери пристроїв працюють через `spi.h`.
+Деталі — у [документації SPI](volk_core/communication/spi/README.md),
+приклад перевірки петлею — у [examples/spi_master](examples/spi_master/README.md).
 
 [Машина станів кнопки](volk_core/input/button_state_machine/README.md) написана
 на переносимому C та має адаптери для ESP32 і STM32F4. Переривання GPIO

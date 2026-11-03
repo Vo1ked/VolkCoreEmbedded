@@ -1,6 +1,11 @@
-# I2C devices
+# Devices
 
 Modules: `rts_ds1307`, `memory_at24c32e`, `oled_SSD1306`.
+SPI module: [`climate_bme280`](climate_bme280/README.md), with nonblocking
+forced measurements of temperature, relative humidity and pressure.
+It owns its SPI device, uses a borrowed monotonic clock, and returns
+`spi_result_t`; `BUSY` means reset/conversion is still pending.
+The following notes describe the I2C modules.
 Public headers: `volk_core/devices/<module>.h`. Each module is an ESP-IDF
 component, while its C implementation depends only on portable `i2c`,
 `gpio_volk`, `logger`, and the C standard library. Other build systems can
@@ -37,10 +42,9 @@ power off the display. Call set_power(false) first if required.
   clock, contrast, precharge, VCOMH, charge pump, RAM/normal display, scroll
   disable, clears RAM, then display ON. Buffer edits require update().
 
-The root project's main/main.c demonstrates all three devices. Set pins,
-addresses and panel size in menuconfig / Devices example. Defaults SDA=21,
-SCL=22 must be adjusted for the actual board. RTC setting and EEPROM writing
-are opt-in. OLED displays a border and diagonal. No flowchart is included.
+The Module 4.4 project's main/main.c combines the RTC, SSD1306, NTC and
+BME280, with independent error states and scheduler-driven retries.
+See that project's README for wiring, menuconfig and screen/log output.
 
 Use suitable supplies and I2C pull-ups: DS1307 requires 5 V supply; AT24C32E
 requires 1.7..3.6 V. Do not expose ESP32 pins to 5 V pull-ups. Check the actual
