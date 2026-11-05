@@ -1,0 +1,14 @@
+menu "VolkCore web example"
+    config VOLK_WEB_WIFI_SSID
+        string "Wi-Fi SSID"
+        default ""
+    config VOLK_WEB_WIFI_PASSWORD
+        string "Wi-Fi password"
+        default ""
+    config VOLK_WEB_GET_URL
+        string "GET URL"
+        default "https://httpbin.org/get"
+    config VOLK_WEB_POST_URL
+        string "POST URL"
+        default "https://httpbin.org/post"
+endmenu

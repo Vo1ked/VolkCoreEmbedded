@@ -26,7 +26,9 @@ volk_core/
 │   ├── spi_esp/
 │   ├── uart/
 │   ├── uart_esp/
-│   └── uart_stm/
+│   ├── uart_stm/
+│   ├── web/
+│   └── web_esp/
 ├── devices/
 │   ├── climate_bme280/
 │   ├── memory_at24c32e/
@@ -118,6 +120,12 @@ ESP-IDF додасть ці компоненти та їхні залежнос�
 UART розташований у `communication`. Розміри пакетів, обробники, платформені
 адаптери й необов'язкове логування через наявний `logger` описано в
 [документації UART](volk_core/communication/uart/README.md).
+
+Web надає асинхронні GET/POST через змінний адаптер, callback на кожний запит
+та обробку результатів у `web_process()`. ESP-адаптер підтримує власне Wi-Fi
+підключення або наявну мережу та HTTP(S). Деталі — у
+[документації Web](volk_core/communication/web/README.md), готовий приклад —
+у [examples/web_client](examples/web_client/README.md).
 
 I2C має спільний інтерфейс, конфігурацію поточної платформи й логера та
 адаптер ESP32 на новому драйвері ESP-IDF. Підтримує кілька пристроїв,
