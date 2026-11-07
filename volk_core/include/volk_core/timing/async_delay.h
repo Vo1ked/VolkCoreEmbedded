@@ -4,6 +4,10 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#ifdef ESP_PLATFORM
+#include "sdkconfig.h"
+#endif
+
 #include "volk_core/subscriptions/subscriptions.h"
 #include "volk_core/system/logger.h"
 #include "volk_core/timing/time_counter.h"
@@ -12,7 +16,11 @@
 extern "C" {
 #endif
 
+#ifdef ESP_PLATFORM
+#define ASYNC_DELAY_MAXIMUM_SUBSCRIPTIONS_COUNT CONFIG_VOLK_ASYNC_DELAY_MAXIMUM_SUBSCRIPTIONS_COUNT
+#else
 #define ASYNC_DELAY_MAXIMUM_SUBSCRIPTIONS_COUNT 200U
+#endif
 #define ASYNC_DELAY_SUBSCRIPTION_NAME_CAPACITY 64U
 
 typedef subscription_callback_t async_delay_callback_t;

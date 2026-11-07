@@ -1,0 +1,14 @@
+menu "VolkCore async delay"
+
+config VOLK_ASYNC_DELAY_MAXIMUM_SUBSCRIPTIONS_COUNT
+    int "Maximum subscriptions per async_delay instance"
+    range 1 200
+    default 200
+    help
+        Compile-time capacity of each async_delay_t subscription array.
+        Also sets the capacity of the temporary ready-ID array in tick().
+        Lower values reduce memory use. All users must be rebuilt together.
+        The runtime maximum_subscriptions_count can further limit usage,
+        but does not change the size of the allocated arrays.
+
+endmenu
