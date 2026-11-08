@@ -35,8 +35,10 @@ void app_main(void) {
 	}
 	/* No automatic erase: report NVS initialization errors to the application. */
 	ESP_ERROR_CHECK(nvs_flash_init());
-	const logger_config_t logger_config = {.log_sender = log_sender_esp_create()};
-	logger_init(&logger, &logger_config);
+	const logger_config_t logger_config = {.log_sender = log_sender_esp_create(), .enable_logs = true, .log_level = LOGGER_LOG_LEVEL_LOG};
+	if (!logger_init(&logger, &logger_config) || !logger_add_log_tag(&logger, "web")) {
+		return;
+	}
 	web_esp_config_t network = web_esp_default_configuration();
 	network.connection_type = WEB_ESP_CONNECTION_WIFI_STA;
 	network.wifi_ssid = CONFIG_VOLK_WEB_WIFI_SSID;

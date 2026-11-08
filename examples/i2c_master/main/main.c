@@ -7,8 +7,8 @@ static i2c_esp_context_t hardware;
 static i2c_device_t rtc;
 
 void app_main(void) {
-	const logger_config_t logger_configuration = {.log_sender = log_sender_esp_create()};
-	if (!logger_init(&logger, &logger_configuration)) {
+	const logger_config_t logger_configuration = {.log_sender = log_sender_esp_create(), .enable_logs = true, .log_level = LOGGER_LOG_LEVEL_LOG};
+	if (!logger_init(&logger, &logger_configuration) || !logger_add_log_tag(&logger, "i2c") || !logger_add_log_tag(&logger, "i2c_example")) {
 		return;
 	}
 	const i2c_setup_t configuration = {

@@ -72,8 +72,8 @@ static void on_error(void *context, void *arg) {
 }
 
 void app_main(void) {
-	const logger_config_t logger_configuration = {.log_sender = log_sender_esp_create()};
-	if (!logger_init(&example.logger, &logger_configuration)) {
+	const logger_config_t logger_configuration = {.log_sender = log_sender_esp_create(), .enable_logs = true, .log_level = LOGGER_LOG_LEVEL_LOG};
+	if (!logger_init(&example.logger, &logger_configuration) || !logger_add_log_tag(&example.logger, tag) || !logger_add_log_tag(&example.logger, "uart")) {
 		return;
 	}
 	const uart_setup_t setup = {

@@ -9,8 +9,8 @@ static spi_esp_context_t hardware;
 static spi_bus_device_t loopback;
 
 void app_main(void) {
-	const logger_config_t logger_configuration = {.log_sender = log_sender_esp_create()};
-	if (!logger_init(&logger, &logger_configuration)) {
+	const logger_config_t logger_configuration = {.log_sender = log_sender_esp_create(), .enable_logs = true, .log_level = LOGGER_LOG_LEVEL_LOG};
+	if (!logger_init(&logger, &logger_configuration) || !logger_add_log_tag(&logger, "spi") || !logger_add_log_tag(&logger, "spi_example")) {
 		return;
 	}
 	spi_setup_t configuration = spi_default_configuration(spi_esp_create(&hardware, SPI2_HOST, 11, 13, 12));

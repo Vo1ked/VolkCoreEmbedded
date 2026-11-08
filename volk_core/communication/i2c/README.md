@@ -9,7 +9,8 @@
 `logger_t`. `platform` має збігатися з `adapter.platform`; зараз реалізовано
 тільки `I2C_PLATFORM_ESP32`. `i2c_default_configuration(adapter)` заповнює
 платформу з адаптера, встановлює тайм-аут 100 мс і вмикає логування.
-Після цього достатньо передати `setup.logger = &logger`.
+Після цього передайте `setup.logger = &logger`; у самому логері увімкніть
+логи та дозвольте тег `i2c` через `logger_add_log_tag()`.
 
 | Поле | Призначення |
 | --- | --- |
@@ -42,8 +43,12 @@ static i2c_device_t rtc;
 static logger_t logger;
 
 void example(void) {
-    const logger_config_t logger_configuration = {.log_sender = log_sender_esp_create()};
-    if (!logger_init(&logger, &logger_configuration)) {
+    const logger_config_t logger_configuration = {
+        .log_sender = log_sender_esp_create(),
+        .enable_logs = true,
+        .log_level = LOGGER_LOG_LEVEL_LOG,
+    };
+    if (!logger_init(&logger, &logger_configuration) || !logger_add_log_tag(&logger, "i2c")) {
         return;
     }
 

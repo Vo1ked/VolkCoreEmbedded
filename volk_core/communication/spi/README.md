@@ -57,6 +57,8 @@ GPIO наведені як приклад для ESP32-S3: MOSI 11, MISO 13, SCL
 `spi_default_configuration(adapter)` бере платформу з адаптера та дозволяє
 логування. Щоб отримувати логи, задайте `setup.logger` вказівником на вже
 ініціалізований `logger_t`; `NULL` або `enable_logs = false` вимикає їх.
+У самому логері також увімкніть логи, виберіть потрібний рівень і додайте
+тег `spi` через `logger_add_log_tag()`.
 Платформа має збігатися з `adapter.platform` і не бути `UNSPECIFIED`.
 
 `spi_default_device_configuration(cs_pin, clock_speed_hz)` вибирає режим 0

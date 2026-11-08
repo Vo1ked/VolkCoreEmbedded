@@ -159,6 +159,8 @@ UART використовує наявний `logger`, переданий чер
 або `logger == NULL`, діагностичного виведення немає. Обробники `on_receive`,
 `on_transmit` і `on_error` працюють незалежно від цього прапорця. Очікуваний
 `BUSY` не створює повторюваних логів.
+У самому логері також мають бути ввімкнені логи, вибраний відповідний рівень
+і дозволений тег `uart` через `logger_add_log_tag()`.
 
 Logger слід ініціалізувати до `uart_init()` і зберігати до завершення роботи
 UART. У прикладі для ESP використовується `log_sender_esp_create()`. Для STM
@@ -205,7 +207,8 @@ static uint8_t tx[256];
 static logger_t logger;
 
 // До uart_init(): logger_init(&logger, &logger_configuration),
-// де logger_configuration.log_sender = log_sender_esp_create().
+// де log_sender = log_sender_esp_create(), enable_logs = true,
+// log_level = LOGGER_LOG_LEVEL_LOG; потім logger_add_log_tag(&logger, "uart").
 
 const uart_setup_t setup = {
     .adapter = uart_esp_create(&hardware, UART_NUM_1, 17, 18, 512U),

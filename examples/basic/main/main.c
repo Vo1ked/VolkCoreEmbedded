@@ -72,13 +72,13 @@ static void on_button_event(void *context, button_state_machine_t *button_state_
 }
 
 static bool initialize_logger(void) {
-	const logger_config_t logger_configuration = {.log_sender = log_sender_esp_create()};
+	const logger_config_t logger_configuration = {.log_sender = log_sender_esp_create(), .enable_logs = true, .log_level = LOGGER_LOG_LEVEL_LOG};
 	if (!logger_init(&logger, &logger_configuration)) {
 		ESP_LOGE(log_tag, "Logger initialization failed");
 		return false;
 	}
 
-	return true;
+	return logger_add_log_tag(&logger, log_tag) && logger_add_log_tag(&logger, "async_delay") && logger_add_log_tag(&logger, "blink") && logger_add_log_tag(&logger, "button");
 }
 
 static void run_logger_example(void) { logger_log(&logger, log_tag, "Logger initialized"); }
