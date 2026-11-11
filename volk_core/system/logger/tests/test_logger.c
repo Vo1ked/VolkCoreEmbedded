@@ -219,16 +219,64 @@ static int test_invalid_inputs_and_defaults(void) {
 	send_all_levels(&logger, NULL);
 	CHECK(sender.calls == 0);
 	logger.configuration.log_level = LOGGER_LOG_LEVEL_LOG;
-	logger.configuration.log_sender.send = NULL;
+	CHECK(logger_remove_log_sender(&logger, configuration.log_sender));
 	send_all_levels(&logger, NULL);
 	CHECK(sender.calls == 0);
+	return 0;
+}
+
+static int test_multiple_senders(void) {
+	recording_sender_t outputs[LOGGER_MAXIMUM_LOG_SENDERS_COUNT + 1U] = {0};
+	log_sender_t senders[LOGGER_MAXIMUM_LOG_SENDERS_COUNT + 1U];
+	for (size_t i = 0; i < LOGGER_MAXIMUM_LOG_SENDERS_COUNT + 1U; ++i) {
+		senders[i] = (log_sender_t){.context = &outputs[i], .send = record_message};
+	}
+	logger_t logger = {0};
+	logger_config_t config = {.log_senders = senders, .log_sender_count = 2U,
+		.enable_logs = true, .log_level = LOGGER_LOG_LEVEL_WARNING};
+	CHECK(logger_init(&logger, &config));
+	CHECK(logger_add_log_tag(&logger, "test"));
+	CHECK(logger_add_log_sender(&logger, senders[0]));
+	CHECK(logger.log_sender_count == 2U);
+	send_all_levels(&logger, "test");
+	CHECK(outputs[0].calls == 2U && outputs[1].calls == 2U);
+	send_all_levels(&logger, "filtered");
+	CHECK(outputs[0].calls == 2U && outputs[1].calls == 2U);
+	CHECK(logger_remove_log_sender(&logger, senders[0]));
+	CHECK(!logger_remove_log_sender(&logger, senders[0]));
+	send_all_levels(&logger, "test");
+	CHECK(outputs[0].calls == 2U && outputs[1].calls == 4U);
+	CHECK(logger_add_log_sender(&logger, senders[0]));
+	for (size_t i = 2; i < LOGGER_MAXIMUM_LOG_SENDERS_COUNT; ++i) {
+		CHECK(logger_add_log_sender(&logger, senders[i]));
+	}
+	CHECK(!logger_add_log_sender(&logger, senders[LOGGER_MAXIMUM_LOG_SENDERS_COUNT]));
+	CHECK(!logger_add_log_sender(&logger, (log_sender_t){0}));
+	CHECK(!logger_add_log_sender(NULL, senders[0]));
+	CHECK(!logger_remove_log_sender(NULL, senders[0]));
+	/* Temporary input arrays can change; the logger owns descriptor copies. */
+	senders[0] = (log_sender_t){0};
+	CHECK(logger_init(&logger, &logger.configuration));
+	CHECK(logger.log_sender_count == LOGGER_MAXIMUM_LOG_SENDERS_COUNT);
+	CHECK(logger.log_tag_count == 0U);
+	CHECK(logger_add_log_tag(&logger, "test"));
+	send_all_levels(&logger, "test");
+	CHECK(outputs[0].calls == 4U && outputs[1].calls == 6U);
+	config.log_sender_count = LOGGER_MAXIMUM_LOG_SENDERS_COUNT + 1U;
+	CHECK(!logger_init(&logger, &config));
+	config.log_sender_count = 2U;
+	CHECK(!logger_init(&logger, &config)); /* Invalid callback in list. */
+	config.log_senders = NULL;
+	CHECK(!logger_init(&logger, &config));
+	CHECK(logger.log_sender_count == LOGGER_MAXIMUM_LOG_SENDERS_COUNT);
+	CHECK(logger.log_tag_count == 1U);
 	return 0;
 }
 
 int main(void) {
 	const int results[] = {test_levels_and_enable(), test_tag_filter(),
 						   test_capacity_and_reinitialization(),
-						   test_invalid_inputs_and_defaults()};
+						   test_invalid_inputs_and_defaults(), test_multiple_senders()};
 	for (size_t index = 0; index < sizeof(results) / sizeof(results[0]);
 		 ++index) {
 		if (results[index] != 0) {

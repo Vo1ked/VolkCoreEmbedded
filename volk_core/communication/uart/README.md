@@ -234,7 +234,10 @@ const uart_setup_t setup = {
 До проєкту додаються `uart.c`, `uart_stm.c`, наявний
 `system/logger/logger.c` і шлях `volk_core/include`. Якщо логи виводяться
 через UART STM, також потрібен наявний
-`system/log_sender_stm/log_sender_stm.c`.
+`system/log_sender_stm/log_sender_stm.c`,
+`system/log_sender_rtos/log_sender_rtos.c` і FreeRTOS: STM-відправник тепер
+працює у власній задачі. Альтернатива — `log_sender_uart` з окремим
+`uart_stm` адаптером; деталі — у [logger](../../system/logger/README.md).
 Адаптер STM не є компонентом ESP-IDF і не збирається для ESP.
 
 Перша реалізація розрахована на STM32F4 HAL. Типовий заголовок —
