@@ -1,26 +1,12 @@
 # Logger
 
-Переносимий логер перевіряє `enable_logs`, рівень повідомлення та список
-дозволених тегів **до виклику** `log_sender.send`. Однакові правила діють
-для ESP, STM і власних відправників. Одне повідомлення отримують усі
-зареєстровані відправники (до `LOGGER_MAXIMUM_LOG_SENDERS_COUNT`, типово 4).
-ESP, STM та новий UART-відправник мають FreeRTOS-задачі й незалежні черги.
+`logger_t` володіє **однією чергою та однією FreeRTOS-задачею**.
+Задачі-виробники фільтрують і копіюють повідомлення в чергу; worker послідовно
+викликає всі зареєстровані `log_sender_t`. ESP, STM і UART — транспортні
+відправники, без власних задач та черг. Повільний вихід затримує інші виходи
+цього логера, але виробники не очікують передавання.
 
-## Конфігурація
-
-`logger_config_t` містить відправники, прапорець `enable_logs` і мінімальний
-рівень `log_level` типу `logger_log_level_t`:
-
-| Рівень | Повідомлення, що проходять фільтр рівня |
-| --- | --- |
-| `LOGGER_LOG_LEVEL_LOG` | Звичайні логи, попередження та помилки. |
-| `LOGGER_LOG_LEVEL_WARNING` | Попередження та помилки. |
-| `LOGGER_LOG_LEVEL_ERROR` | Лише помилки. |
-| `LOGGER_LOG_LEVEL_NONE` | Жодні повідомлення. |
-
-`enable_logs = false` також вимикає всі повідомлення, зберігаючи вибраний
-рівень і теги. Тег має бути дозволений навіть для помилок. Порожній список
-тегів не пропускає жодного повідомлення.
+## Ініціалізація
 
 ```c
 #include "volk_core/system/logger.h"
@@ -29,203 +15,139 @@ ESP, STM та новий UART-відправник мають FreeRTOS-зада�
 static logger_t logger;
 
 void example(void) {
-    const logger_config_t configuration = {
+    logger_task_config_t task = logger_default_task_configuration();
+    task.task_name = "app_logger";
+    task.task_priority = 1;
+    task.task_stack_size = 4096; // Байти на ESP і STM.
+    task.queue_capacity = 16;
+    const logger_config_t config = {
         .log_sender = log_sender_esp_create(),
         .enable_logs = true,
-        .log_level = LOGGER_LOG_LEVEL_WARNING,
+        .log_level = LOGGER_LOG_LEVEL_LOG,
+        .task = &task,
     };
-    if (!logger_init(&logger, &configuration) ||
-        !logger_add_log_tag(&logger, "uart") ||
-        !logger_add_log_tag(&logger, "i2c")) {
+    if (!logger_init(&logger, &config)) {
         return;
     }
-
-    logger_log(&logger, "uart", "Hidden by level");
-    logger_warning(&logger, "uart", "Sent");
-    logger_error(&logger, "spi", "Hidden by tag");
-
-    logger_remove_log_tag(&logger, "uart");
-    logger_error(&logger, "uart", "Tag no longer allowed");
-
-    logger.configuration.log_level = LOGGER_LOG_LEVEL_NONE;
-    logger_error(&logger, "i2c", "All logs disabled");
-    logger.configuration.log_level = LOGGER_LOG_LEVEL_ERROR;
-    logger.configuration.enable_logs = false; // Temporary pause.
-    logger.configuration.enable_logs = true;  // Resume with ERROR level.
+    if (!logger_add_log_tag(&logger, "app")) {
+        (void)logger_deinit(&logger, portMAX_DELAY);
+        return;
+    }
+    logger_log(&logger, "app", "Queued by logger");
 }
 ```
 
-Для логів іншого модуля передайте йому `&logger`, увімкніть його власний
-`enable_logs` і додайте його тег до логера. Поточні теги: `uart`, `i2c`,
-`spi`, `web`, `button`, `async_delay`, `blink`, `rts_ds1307`,
-`memory_at24c32e`, `oled_SSD1306`, `climate_bme280`.
+`.task = NULL` вибирає типові параметри: `logger`, 4096 байтів, пріоритет 1,
+16 повідомлень. Структура параметрів копіюється; для назви задачі використовуйте
+літерал або рядок, що живе не менше логера. Для кількох виходів задайте
+`.log_senders` і `.log_sender_count` (до 4); їх можна поєднувати з `.log_sender`.
+Дескриптори копіюються, однакові пари `(send, context)` не дублюються.
+Контексти транспортів залишаються власністю застосунку.
 
-## Теги та життєвий цикл
+На ESP-IDF додайте `logger log_sender_esp` у `REQUIRES`, для окремого UART —
+також `log_sender_uart uart_esp`. На STM додайте `system/logger/logger.c`,
+обраний транспорт і FreeRTOS. Потрібні динамічні алокації,
+`INCLUDE_vTaskDelete`, `INCLUDE_xTaskGetCurrentTaskHandle`,
+`INCLUDE_vTaskSuspend = 1` для безстрокового очікування черги.
+UART також використовує `vTaskDelay`. Пріоритет можна змінювати через
+`vTaskPrioritySet(logger_get_task(&logger), priority)`; не видаляйте й не
+призупиняйте worker ззовні.
 
-- `logger_add_log_tag()` додає тег; повторне додавання повертає `true`
-  і не займає ще одного місця.
-- `logger_remove_log_tag()` видаляє тег; відсутній тег повертає `false`.
-- Порівняння точне, за вмістом рядка, з урахуванням регістру.
-- `NULL` і порожні теги для додавання/видалення відхиляються.
-- Список містить до `LOGGER_MAXIMUM_LOG_TAGS_COUNT` (16) тегів без heap.
-  Додавання нового тегу до повного списку повертає `false`.
-- Рядки тегів не копіюються. Зберігайте їх незмінними й доступними до
-  видалення або повторної ініціалізації логера; зручно використовувати
-  літерали рядків. Повторне додавання зберігає початковий вказівник.
-- `NULL` у повідомленні замінюється тегом `"logger"`; його теж потрібно
-  додати до списку. `NULL` замість тексту надсилається як порожній рядок.
-- Успішний `logger_init()` копіює конфігурацію та очищає список тегів.
-  Невалідний рівень, порожній набір відправників або невалідний callback
-  у масиві відправників повертає `false`; попередній стан залишається чинним.
-- Після ініціалізації змінюйте `logger.configuration.enable_logs` і
-  `logger.configuration.log_level`; зміни початкової конфігурації не діють.
-  Зміни конфігурації, тегів та реєстрації потрібно серіалізувати з логуванням.
-  За незмінної конфігурації кілька задач можуть логувати одночасно, якщо
-  відправники підтримують конкурентні виклики (RTOS-відправники підтримують).
-  Не копіюйте й не переміщуйте ініціалізований `logger_t`.
+## Фільтрація та черга
 
-## Кілька відправників та пріоритети задач
+- `enable_logs = false` вимикає приймання нових повідомлень.
+- `log_level`: `LOG` пропускає все, `WARNING` — попередження та помилки,
+  `ERROR` — лише помилки, `NONE` — нічого.
+- Тег обов'язково має бути в дозволеному списку, навіть для помилки.
+  Порожній список нічого не пропускає. До 16 тегів, порівняння за вмістом,
+  із урахуванням регістру. Дублікати не займають місця; NULL/порожні теги
+  для реєстрації відхиляються. Рядок зареєстрованого тегу позичається.
+- NULL у повідомленні означає тег `logger` / порожній текст.
+- Черга містить копії типу, тегу і тексту. Межі: 63 та 255 байтів плюс `\0`.
+  Обрізання байтове, тому може розділити символ UTF-8.
+- `logger_try_log(logger, type, tag, text)` повертає `false` для відфільтрованих,
+  невалідних повідомлень, повної черги, зупинки або відсутності виходів.
+  При переповненні відкидається нове повідомлення для всіх виходів.
+- `logger_log/warning/error()` зберігають `void` API, не звітують про втрати.
+  Виклики використовують `xQueueSend(..., 0)` без очікування місця чи TX;
+  RTOS може витіснити виробника, якщо розбуджений worker має вищий пріоритет.
+- Алокації відбуваються при init, не при логуванні. Усі API — лише для задач,
+  не ISR. Кілька виробників можуть логувати одночасно за сталої конфігурації.
 
-Старе поле `.log_sender` залишається доступним. Для кількох виходів задайте
-`.log_senders` і `.log_sender_count`; можна також додати їх до `.log_sender`.
-`logger_init()` копіює дескриптори, тому початковий масив може бути локальним.
-Контексти відправників мають залишатися доступними. Однакові пари
-`(send, context)` реєструються лише один раз.
+Зміни тегів, `enable_logs` і рівня серіалізуйте з виробниками. Фільтри діють
+під час постановки в чергу; вже прийняті повідомлення обробляються далі.
+Для зміни набору відправників зупиніть виробників і успішно виконайте
+`logger_flush()` перед `logger_add_log_sender()` / `logger_remove_log_sender()`.
+Це також потрібно перед звільненням контексту видаленого відправника.
 
-```c
-#include "volk_core/system/log_sender_esp.h"
-#include "volk_core/system/log_sender_uart.h"
-#include "volk_core/communication/uart_esp.h"
+## Flush, завершення і майбутній Light Sleep
 
-static logger_t logger;
-static log_sender_rtos_t console_worker;
-static log_sender_uart_t uart_sender;
-static uart_esp_context_t uart_hardware;
+Коли черга порожня, worker блокується на `xQueueReceive(..., portMAX_DELAY)`:
+таймера та періодичного опитування в логері немає.
 
-// Виконується один раз зі startup-задачі; контексти нуль-ініціалізовані.
-log_sender_rtos_config_t console_config = log_sender_rtos_default_configuration();
-console_config.task_name = "log_console";
-console_config.task_priority = 1;
-console_config.task_stack_size = 4096; // Байти, також на STM.
-console_config.queue_capacity = 16;
+`logger_flush(logger, timeout)` додає FIFO-маркер і очікує завершення всіх
+callbacks перед ним, включно з передаванням, яке worker уже почав.
+Перевірки лише порожньої черги для цього недостатньо. `timeout` — загальний
+бюджет у ticks, `0` — неблокуюча спроба, `portMAX_DELAY` — без обмеження.
+Після тайм-ауту повторний виклик завершує той самий pending-маркер; повідомлення,
+додані після нього, потребують нового flush. Виклики flush/deinit серіалізуйте.
 
-log_sender_uart_config_t uart_config = log_sender_uart_default_configuration();
-uart_config.adapter = uart_esp_create(&uart_hardware, UART_NUM_1, 17, 18, 512);
-uart_config.baud_rate = 115200;
-uart_config.task.task_priority = 2;
-uart_config.task.queue_capacity = 32;
+Для майбутнього ручного Light Sleep:
 
-const log_sender_t senders[] = {
-    log_sender_esp_create_with_config(&console_worker, &console_config),
-    log_sender_uart_create(&uart_sender, &uart_config),
-};
-// Перевірте senders[i].send != NULL; при помилці завершіть створені задачі.
-const logger_config_t config = {
-    .log_senders = senders,
-    .log_sender_count = sizeof(senders) / sizeof(senders[0]),
-    .enable_logs = true,
-    .log_level = LOGGER_LOG_LEVEL_LOG,
-};
-if (senders[0].send != NULL && senders[1].send != NULL &&
-    logger_init(&logger, &config) && logger_add_log_tag(&logger, "app")) {
-    logger_log(&logger, "app", "Sent to console and UART");
-    vTaskPrioritySet(log_sender_rtos_get_task(&uart_sender.worker), 3);
-}
-```
+1. Призупиніть виробників логів і дочекайтеся завершення їхніх поточних викликів.
+2. Завершіть попередній pending flush, якщо він був, і виконайте новий
+   `logger_flush()`; при тайм-ауті не переходьте до сну.
+3. Дочекайтеся фізичного завершення TX засобами обраного драйвера, якщо його
+   callback лише буферизує дані. Успішний flush означає завершення callbacks,
+   а не гарантію доставки; ESP-консоль може мати власні буфери.
+4. Виконайте підготовку периферії й перехід до сну на рівні застосунку.
+   Після пробудження відновіть виробників; перестворювати логер не потрібно.
 
-Повний приклад із перевіркою помилок —
-[examples/logger_multi](../../../examples/logger_multi/README.md).
-Для ESP-IDF потрібні `logger log_sender_esp log_sender_uart uart_esp` у `REQUIRES`.
+Режим сну тут **не вмикається**. Автоматичний Light Sleep потребує окремого
+налаштування PM, tickless idle і врахування периферії та інших задач — див.
+[ESP-IDF Power Management](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/system/power_management.html).
 
-- `logger_add_log_sender()` додає відправник; дублікат повертає `true`.
-- `logger_remove_log_sender()` відключає відправник від наступних повідомлень,
-  але не зупиняє його задачу і не скасовує вже прийняті повідомлення.
-- Після init використовуйте ці функції для реєстрації; поля конфігурації
-  відправників не слід змінювати напряму.
-- `log_sender_esp_create()` тепер повертає спільну задачу з типовими параметрами,
-  створену при першому виклику. Вона живе до завершення програми; викликайте
-  factory під час серіалізованої ініціалізації. Для незалежних параметрів і
-  керованого життєвого циклу використовуйте `log_sender_esp_create_with_config()`.
-  SDK-тег цього виходу — постійний `volk_core`, тег модуля друкується в тексті:
-  `volk_core: [uart] message`. Це не дає кешу ESP-IDF зберігати вказівники на
-  тимчасові рядки черги. `esp_log_level_set("volk_core", ...)` керує всім
-  ESP-виходом; фільтрація модульних тегів залишається у logger.
-- `log_sender_stm_create_with_config()` налаштовує задачу для наявного STM
-  HAL-виходу. Контекст потрібно нуль-ініціалізувати; задайте UART handle і
-  скінченний `timeout_milliseconds` (не `HAL_MAX_DELAY`).
+Для повного завершення зупиніть виробників і викличте `logger_deinit()`.
+Він ставить stop після прийнятих повідомлень, чекає кооперативного завершення
+worker і звільняє ресурси. `false` означає повторити пізніше, зберігаючи всі
+контексти. Якщо stop ще не вмістився в чергу, логер продовжує працювати.
+Після успіху можна звільняти транспорти (`log_sender_uart_deinit(&sender)`).
+Не викликайте flush/deinit із worker. Відправники мають скінченно завершувати
+callback. Не копіюйте живий `logger_t`; повторний init вимагає успішного deinit.
 
-## Неблокуюча черга й UART
+## Транспорти та міграція
 
-Виклик логування виконує фільтрацію, копіювання та `xQueueSend(..., 0)` для
-кожного відправника: не очікує вільного місця чи передавання. Повільний вихід
-не затримує обробку черг інших виходів. RTOS усе ще може витіснити задачу
-виклику, якщо розбуджений відправник має вищий пріоритет.
+`log_sender_esp_create()` повертає синхронний callback без алокацій. SDK-тег
+постійний `volk_core`, модульний тег друкується в тексті, тому кеш ESP-IDF не
+зберігає тимчасових адрес черги. `esp_log_level_set("volk_core", ...)` діє
+на весь ESP-вихід. Прямі `ESP_LOG*` не проходять через logger.
 
-Черга зберігає тип, тег і текст **за значенням**, без heap-алокацій у викликах
-логування. Тег обрізається до 63 байтів, текст — до 255 байтів, з `\0` у кінці;
-це байтове обрізання може розділити UTF-8 символ. Повна черга відкидає нове
-повідомлення лише для цього виходу, зберігаючи порядок уже прийнятих.
-`log_sender_rtos_try_send()` повертає `false`, якщо повідомлення не прийняте;
-звичайні `logger_log/warning/error()` залишаються `void` і втрат не звітують.
-Доставка та відсутність втрат не гарантуються. API призначений для задач,
-не для ISR. Черга й стек виділяються під час створення задачі.
+`log_sender_stm_create()` використовує HAL UART із скінченним тайм-аутом.
+`log_sender_uart_create()` ініціалізує окремий порт через `uart_adapter_t`;
+передавання/очікування завершення/abort виконуються в задачі логера.
+Його `transmit_timeout` — ticks у межах `[1, portMAX_DELAY / 2]`.
+Опитування TX віддає процесор на tick лише під час активного передавання.
+Не використовуйте цей UART одночасно з консоллю, іншим логером або `uart_t`.
+Формат: `[LOG|WARNING|ERROR][tag] text\r\n`.
 
-Новий `log_sender_uart` працює через `uart_adapter_t` (`uart_esp_create()` або
-`uart_stm_create()`) і володіє окремим UART. Формат:
-`[LOG|WARNING|ERROR][tag] text\r\n`. Не використовуйте цей порт одночасно для
-`uart_t`, консолі або прямих викликів драйвера. Відправник не викликає logger
-для власної діагностики, тому немає рекурсивного логування передач.
+Окремий RTOS-відправник і factory `*_create_with_config()` видалені:
+параметри задачі/черги тепер у `logger_config_t.task`, handle — у
+`logger_get_task()`. UART deinit більше не приймає timeout: спочатку завершіть
+логер. Власні callbacks реєструйте без RTOS-обгорток; вони повинні спожити
+рядки до повернення і не логувати рекурсивно в той самий logger.
 
-`transmit_timeout` задається в RTOS ticks. Під час очікування TX задача
-віддає процесор через `vTaskDelay(1)`; при помилці або тайм-ауті викликає
-`abort_transmit`, відкидає поточне повідомлення та переходить до наступного.
-Дані залишаються доступними адаптеру до завершення або abort.
-Частково передані байти можуть лишитися на лінії. Приклад використовує
-UART1, TX GPIO17, RX GPIO18; перевірте призначення пінів своєї плати.
-
-Для власного синхронного callback використовуйте `log_sender_rtos_init()`
-і передайте в logger результат `log_sender_rtos_create()`. Сам logger
-залишається переносимим C: якщо передати йому звичайний синхронний callback
-без RTOS-обгортки, він виконається в задачі виклику.
-
-## Завершення задач
-
-Спочатку зупиніть виробників логів і викличте `logger_remove_log_sender()`.
-Потім для ESP/STM/власного виходу викликайте `log_sender_rtos_deinit()`,
-для UART — `log_sender_uart_deinit()`. `timeout` тут у ticks, значення 0
-дає неблокуючу спробу. Функція ставить stop після прийнятих повідомлень;
-`false` означає повторити пізніше, зберігаючи всі контексти доступними.
-Після початку зупинки нові повідомлення відхиляються. Поки stop не вдалося
-додати через повну чергу, задача продовжує звичайну роботу.
-
-Задача завершується сама після обробки черги; примусового `vTaskDelete(handle)`
-немає. Не завершуйте задачу зовні і не викликайте deinit із її callback.
-Власний callback повинен скінченно завершуватись. UART shutdown виконується
-лише після завершення worker; при помилці shutdown можна повторити deinit.
-
-На STM потрібно додати `log_sender_rtos.c` і FreeRTOS до проєкту; увімкнути
-динамічні алокації, `INCLUDE_vTaskDelete`, `INCLUDE_vTaskDelay` та
-`INCLUDE_xTaskGetCurrentTaskHandle`. Для зміни пріоритету також потрібен
-`INCLUDE_vTaskPrioritySet`. `task_stack_size` задається в байтах; обгортка
-переводить їх у слова на звичайному FreeRTOS, бо
-[ESP-IDF задає стек у байтах](https://docs.espressif.com/projects/esp-idf/en/v5.5/esp32/api-reference/system/freertos_idf.html).
-
-Стару ініціалізацію лише з `.log_sender` потрібно доповнити
-`.enable_logs = true`, потрібним рівнем і реєстрацією тегів. Приклади
-репозиторію вже використовують нову конфігурацію. Прямі виклики `ESP_LOG*`
-не проходять через цей логер.
+Повний приклад двох виходів: [logger_multi](../../../examples/logger_multi/README.md).
 
 ## Тести без обладнання
 
-`tests/test_logger.c` використовує відправник, що записує виклики, та
-перевіряє рівні (включно з `NONE`), увімкнення/вимкнення, теги, місткість,
-повторну ініціалізацію, кілька виходів та невалідні аргументи.
-`test_log_sender_rtos.c` із детермінованим mock RTOS перевіряє відкладений
-callback, копії рядків, незалежність черг, переповнення, параметри задач,
-відмови алокацій, завершення задач і UART busy/timeout/error/recovery.
-Ці тести не замінюють перевірку реального планувальника й обладнання.
-Потрібен нативний компілятор C.
-З кореня VolkCoreEmbedded:
+`tests/test_logger.c` перевіряє фільтрацію, теги, реєстрацію виходів та init.
+`tests/test_logger_rtos.c` — відкладене виконання в одній задачі, копії рядків,
+переповнення, параметри задачі, відмови алокацій, flush/stop, захист від
+self-flush/deinit, ESP tag cache та UART busy/timeout/error/recovery.
+Mock RTOS детермінований, він не перевіряє реальні між'ядерні перегони.
+
+Тести потребують нативного C-компілятора; команди для самостійного запуску
+з кореня VolkCoreEmbedded:
 
 ```sh
 cmake -S volk_core/system/logger/tests -B build-logger-tests

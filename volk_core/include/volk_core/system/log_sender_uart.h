@@ -1,7 +1,7 @@
 #pragma once
 
 #include "volk_core/communication/uart.h"
-#include "volk_core/system/log_sender_rtos.h"
+#include "volk_core/system/logger.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -10,31 +10,26 @@ extern "C" {
 typedef struct log_sender_uart_config_t {
 	uart_adapter_t adapter;
 	uint32_t baud_rate;
-	/* Finite total budget for starting/completing each transmission, in ticks.
-	 * Must be in [1, portMAX_DELAY / 2]. Polling yields for one tick. */
+	/* Finite total TX budget in ticks, in [1, portMAX_DELAY / 2].
+	 * Polling yields for one tick only while transmitting. */
 	TickType_t transmit_timeout;
-	log_sender_rtos_config_t task;
 } log_sender_uart_config_t;
 
-/* Owns a dedicated adapter/port (not a shared uart_t or console UART).
- * Zero-initialize; context and adapter context must outlive successful deinit.
- * Only its worker accesses TX. Uses the adapter directly, avoiding recursive
- * UART diagnostic logging. No uart_process calls are needed by the application. */
+/* Owns a dedicated adapter/port, not a task or queue. Zero-initialize.
+ * Only one logger worker may use this sender. Do not share its UART with
+ * uart_t, another logger, console or direct driver calls. */
 typedef struct log_sender_uart_t {
-	log_sender_rtos_t worker;
 	log_sender_uart_config_t configuration;
 	bool initialized;
 } log_sender_uart_t;
 
-/* 115200 baud, one-second TX timeout (at least 1 tick), default worker settings.
- * The caller must supply an adapter. */
+/* 115200 baud, one-second TX timeout (at least 1 tick). Supply an adapter. */
 log_sender_uart_config_t log_sender_uart_default_configuration(void);
-/* Initializes the port and starts a worker. Returns empty on failure. */
-log_sender_t log_sender_uart_create(log_sender_uart_t *sender,
-	const log_sender_uart_config_t *configuration);
-/* Unregister/stop producers first. False: retry later, keep all contexts alive.
- * Drains queued messages, then shuts down the adapter. */
-bool log_sender_uart_deinit(log_sender_uart_t *sender, TickType_t timeout);
+/* Initializes the port. Callback waits for TX completion/abort in logger task. */
+log_sender_t log_sender_uart_create(log_sender_uart_t *sender, const log_sender_uart_config_t *configuration);
+/* Drain logger and remove sender (or deinit logger) first. False: keep context
+ * alive and retry shutdown. No producer/worker may access this sender here. */
+bool log_sender_uart_deinit(log_sender_uart_t *sender);
 
 #ifdef __cplusplus
 }

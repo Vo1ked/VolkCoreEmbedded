@@ -1,29 +1,29 @@
 #include "volk_core/system/logger.h"
 
+#include "fake_rtos.h"
 #include <stdio.h>
 #include <string.h>
 
-#define CHECK(expression)                                                      \
-	do {                                                                       \
-		if (!(expression)) {                                                   \
-			return __LINE__;                                                   \
-		}                                                                      \
+#define CHECK(expression)                                                                                                                                                                                                                                                                                                                                                                                      \
+	do {                                                                                                                                                                                                                                                                                                                                                                                                       \
+		if (!(expression)) {                                                                                                                                                                                                                                                                                                                                                                                   \
+			return __LINE__;                                                                                                                                                                                                                                                                                                                                                                                   \
+		}                                                                                                                                                                                                                                                                                                                                                                                                      \
 	} while (0)
 
 typedef struct recording_sender_t {
 	size_t calls;
 	log_message_type_t type;
-	const char *tag;
-	const char *text;
+	char tag[LOGGER_TAG_CAPACITY];
+	char text[LOGGER_TEXT_CAPACITY];
 } recording_sender_t;
 
-static void record_message(void *context, log_message_type_t type,
-						   const char *tag, const char *text) {
+static void record_message(void *context, log_message_type_t type, const char *tag, const char *text) {
 	recording_sender_t *sender = context;
 	++sender->calls;
 	sender->type = type;
-	sender->tag = tag;
-	sender->text = text;
+	snprintf(sender->tag, sizeof(sender->tag), "%s", tag);
+	snprintf(sender->text, sizeof(sender->text), "%s", text);
 }
 
 static logger_config_t configuration_for(recording_sender_t *sender) {
@@ -36,8 +36,23 @@ static logger_config_t configuration_for(recording_sender_t *sender) {
 
 static void send_all_levels(logger_t *logger, const char *tag) {
 	logger_log(logger, tag, "log");
+	if (logger_get_task(logger) != NULL)
+		fake_rtos_run(logger_get_task(logger));
 	logger_warning(logger, tag, "warning");
+	if (logger_get_task(logger) != NULL)
+		fake_rtos_run(logger_get_task(logger));
 	logger_error(logger, tag, "error");
+	if (logger_get_task(logger) != NULL)
+		fake_rtos_run(logger_get_task(logger));
+}
+
+static int stop_logger(logger_t *logger) {
+	TaskHandle_t task = logger_get_task(logger);
+	CHECK(!logger_deinit(logger, 0));
+	fake_rtos_run(task);
+	CHECK(logger_deinit(logger, 0));
+	CHECK(fake_rtos_live_allocations() == 0U);
+	return 0;
 }
 
 static int test_levels_and_enable(void) {
@@ -46,28 +61,30 @@ static int test_levels_and_enable(void) {
 	logger_config_t configuration = configuration_for(&sender);
 	CHECK(logger_init(&logger, &configuration));
 	CHECK(logger_add_log_tag(&logger, "uart"));
-	const logger_log_level_t levels[] = {
-		LOGGER_LOG_LEVEL_LOG, LOGGER_LOG_LEVEL_WARNING, LOGGER_LOG_LEVEL_ERROR,
-		LOGGER_LOG_LEVEL_NONE};
-	const size_t expected_calls[][3] = {
-		{1, 1, 1}, {0, 1, 1}, {0, 0, 1}, {0, 0, 0}};
-	for (size_t index = 0; index < sizeof(levels) / sizeof(levels[0]);
-		 ++index) {
+	const logger_log_level_t levels[] = {LOGGER_LOG_LEVEL_LOG, LOGGER_LOG_LEVEL_WARNING, LOGGER_LOG_LEVEL_ERROR, LOGGER_LOG_LEVEL_NONE};
+	const size_t expected_calls[][3] = {{1, 1, 1}, {0, 1, 1}, {0, 0, 1}, {0, 0, 0}};
+	for (size_t index = 0; index < sizeof(levels) / sizeof(levels[0]); ++index) {
 		logger.configuration.log_level = levels[index];
 		sender.calls = 0;
 		logger_log(&logger, "uart", "log");
+		if (logger_get_task(&logger) != NULL)
+			fake_rtos_run(logger_get_task(&logger));
 		CHECK(sender.calls == expected_calls[index][0]);
 		if (sender.calls != 0) {
 			CHECK(sender.type == LOG_MESSAGE_TYPE_LOG);
 		}
 		sender.calls = 0;
 		logger_warning(&logger, "uart", "warning");
+		if (logger_get_task(&logger) != NULL)
+			fake_rtos_run(logger_get_task(&logger));
 		CHECK(sender.calls == expected_calls[index][1]);
 		if (sender.calls != 0) {
 			CHECK(sender.type == LOG_MESSAGE_TYPE_WARNING);
 		}
 		sender.calls = 0;
 		logger_error(&logger, "uart", "error");
+		if (logger_get_task(&logger) != NULL)
+			fake_rtos_run(logger_get_task(&logger));
 		CHECK(sender.calls == expected_calls[index][2]);
 		if (sender.calls != 0) {
 			CHECK(sender.type == LOG_MESSAGE_TYPE_ERROR);
@@ -84,6 +101,7 @@ static int test_levels_and_enable(void) {
 	CHECK(sender.calls == 2);
 
 	configuration.enable_logs = false;
+	CHECK(stop_logger(&logger) == 0);
 	CHECK(logger_init(&logger, &configuration));
 	CHECK(logger_add_log_tag(&logger, "uart"));
 	sender.calls = 0;
@@ -91,6 +109,7 @@ static int test_levels_and_enable(void) {
 	CHECK(sender.calls == 0);
 	configuration.enable_logs = true;
 	configuration.log_level = LOGGER_LOG_LEVEL_NONE;
+	CHECK(stop_logger(&logger) == 0);
 	CHECK(logger_init(&logger, &configuration));
 	CHECK(logger_add_log_tag(&logger, "uart"));
 	send_all_levels(&logger, "uart");
@@ -98,6 +117,7 @@ static int test_levels_and_enable(void) {
 	logger.configuration.log_level = LOGGER_LOG_LEVEL_LOG;
 	send_all_levels(&logger, "uart");
 	CHECK(sender.calls == 3);
+	CHECK(stop_logger(&logger) == 0);
 	return 0;
 }
 
@@ -120,6 +140,8 @@ static int test_tag_filter(void) {
 	send_all_levels(&logger, "uart_extra");
 	CHECK(sender.calls == 0);
 	logger_warning(&logger, matching_tag, "message");
+	if (logger_get_task(&logger) != NULL)
+		fake_rtos_run(logger_get_task(&logger));
 	CHECK(sender.calls == 1);
 	CHECK(sender.type == LOG_MESSAGE_TYPE_WARNING);
 	CHECK(strcmp(sender.tag, "uart") == 0);
@@ -129,6 +151,8 @@ static int test_tag_filter(void) {
 	send_all_levels(&logger, "uart");
 	CHECK(sender.calls == 1);
 	logger_log(&logger, "spi", "retained tag");
+	if (logger_get_task(&logger) != NULL)
+		fake_rtos_run(logger_get_task(&logger));
 	CHECK(sender.calls == 2);
 	CHECK(logger_remove_log_tag(&logger, "spi"));
 	send_all_levels(&logger, "spi");
@@ -136,7 +160,10 @@ static int test_tag_filter(void) {
 	CHECK(logger.log_tag_count == 0);
 	CHECK(logger_add_log_tag(&logger, "uart"));
 	logger_log(&logger, "uart", "restored tag");
+	if (logger_get_task(&logger) != NULL)
+		fake_rtos_run(logger_get_task(&logger));
 	CHECK(sender.calls == 3);
+	CHECK(stop_logger(&logger) == 0);
 	return 0;
 }
 
@@ -147,8 +174,7 @@ static int test_capacity_and_reinitialization(void) {
 	char tags[LOGGER_MAXIMUM_LOG_TAGS_COUNT][24];
 	CHECK(logger_init(&logger, &configuration));
 	for (size_t index = 0; index < LOGGER_MAXIMUM_LOG_TAGS_COUNT; ++index) {
-		snprintf(tags[index], sizeof(tags[index]), "module_%u",
-				 (unsigned)index);
+		snprintf(tags[index], sizeof(tags[index]), "module_%u", (unsigned)index);
 		CHECK(logger_add_log_tag(&logger, tags[index]));
 	}
 	CHECK(!logger_add_log_tag(&logger, "overflow"));
@@ -160,21 +186,32 @@ static int test_capacity_and_reinitialization(void) {
 	for (size_t index = 0; index < LOGGER_MAXIMUM_LOG_TAGS_COUNT; ++index) {
 		sender.calls = 0;
 		logger_error(&logger, tags[index], "capacity");
+		if (logger_get_task(&logger) != NULL)
+			fake_rtos_run(logger_get_task(&logger));
 		CHECK(sender.calls == (index == removed ? 0U : 1U));
 	}
 	sender.calls = 0;
 	logger_error(&logger, "overflow", "rejected");
+	if (logger_get_task(&logger) != NULL)
+		fake_rtos_run(logger_get_task(&logger));
 	CHECK(sender.calls == 0);
 	logger_error(&logger, "replacement", "accepted");
+	if (logger_get_task(&logger) != NULL)
+		fake_rtos_run(logger_get_task(&logger));
 	CHECK(sender.calls == 1);
-	CHECK(logger_init(&logger, &logger.configuration));
+	CHECK(!logger_init(&logger, &logger.configuration));
+	CHECK(stop_logger(&logger) == 0);
+	CHECK(logger_init(&logger, &configuration));
 	CHECK(logger.log_tag_count == 0);
 	sender.calls = 0;
 	send_all_levels(&logger, "replacement");
 	CHECK(sender.calls == 0);
 	CHECK(logger_add_log_tag(&logger, "replacement"));
 	logger_log(&logger, "replacement", "after reinitialization");
+	if (logger_get_task(&logger) != NULL)
+		fake_rtos_run(logger_get_task(&logger));
 	CHECK(sender.calls == 1);
+	CHECK(stop_logger(&logger) == 0);
 	return 0;
 }
 
@@ -206,9 +243,13 @@ static int test_invalid_inputs_and_defaults(void) {
 	CHECK(!logger_remove_log_tag(&logger, ""));
 	CHECK(!logger_remove_log_tag(&logger, "absent"));
 	logger_log(&logger, NULL, NULL);
+	if (logger_get_task(&logger) != NULL)
+		fake_rtos_run(logger_get_task(&logger));
 	CHECK(sender.calls == 0);
 	CHECK(logger_add_log_tag(&logger, "logger"));
 	logger_log(&logger, NULL, NULL);
+	if (logger_get_task(&logger) != NULL)
+		fake_rtos_run(logger_get_task(&logger));
 	CHECK(sender.calls == 1);
 	CHECK(strcmp(sender.tag, "logger") == 0);
 	CHECK(strcmp(sender.text, "") == 0);
@@ -222,6 +263,7 @@ static int test_invalid_inputs_and_defaults(void) {
 	CHECK(logger_remove_log_sender(&logger, configuration.log_sender));
 	send_all_levels(&logger, NULL);
 	CHECK(sender.calls == 0);
+	CHECK(stop_logger(&logger) == 0);
 	return 0;
 }
 
@@ -232,8 +274,7 @@ static int test_multiple_senders(void) {
 		senders[i] = (log_sender_t){.context = &outputs[i], .send = record_message};
 	}
 	logger_t logger = {0};
-	logger_config_t config = {.log_senders = senders, .log_sender_count = 2U,
-		.enable_logs = true, .log_level = LOGGER_LOG_LEVEL_WARNING};
+	logger_config_t config = {.log_senders = senders, .log_sender_count = 2U, .enable_logs = true, .log_level = LOGGER_LOG_LEVEL_WARNING};
 	CHECK(logger_init(&logger, &config));
 	CHECK(logger_add_log_tag(&logger, "test"));
 	CHECK(logger_add_log_sender(&logger, senders[0]));
@@ -256,9 +297,9 @@ static int test_multiple_senders(void) {
 	CHECK(!logger_remove_log_sender(NULL, senders[0]));
 	/* Temporary input arrays can change; the logger owns descriptor copies. */
 	senders[0] = (log_sender_t){0};
-	CHECK(logger_init(&logger, &logger.configuration));
+	CHECK(!logger_init(&logger, &logger.configuration));
 	CHECK(logger.log_sender_count == LOGGER_MAXIMUM_LOG_SENDERS_COUNT);
-	CHECK(logger.log_tag_count == 0U);
+	CHECK(logger.log_tag_count == 1U);
 	CHECK(logger_add_log_tag(&logger, "test"));
 	send_all_levels(&logger, "test");
 	CHECK(outputs[0].calls == 4U && outputs[1].calls == 6U);
@@ -270,15 +311,21 @@ static int test_multiple_senders(void) {
 	CHECK(!logger_init(&logger, &config));
 	CHECK(logger.log_sender_count == LOGGER_MAXIMUM_LOG_SENDERS_COUNT);
 	CHECK(logger.log_tag_count == 1U);
+	CHECK(stop_logger(&logger) == 0);
+	/* Validate descriptors on a fresh logger too, not only reject a live init. */
+	config.log_sender_count = LOGGER_MAXIMUM_LOG_SENDERS_COUNT + 1U;
+	CHECK(!logger_init(&logger, &config));
+	config.log_sender_count = 2U;
+	CHECK(!logger_init(&logger, &config));
+	config.log_senders = senders;
+	CHECK(!logger_init(&logger, &config)); /* senders[0] was cleared above. */
+	CHECK(fake_rtos_live_allocations() == 0U);
 	return 0;
 }
 
 int main(void) {
-	const int results[] = {test_levels_and_enable(), test_tag_filter(),
-						   test_capacity_and_reinitialization(),
-						   test_invalid_inputs_and_defaults(), test_multiple_senders()};
-	for (size_t index = 0; index < sizeof(results) / sizeof(results[0]);
-		 ++index) {
+	const int results[] = {test_levels_and_enable(), test_tag_filter(), test_capacity_and_reinitialization(), test_invalid_inputs_and_defaults(), test_multiple_senders()};
+	for (size_t index = 0; index < sizeof(results) / sizeof(results[0]); ++index) {
 		if (results[index] != 0) {
 			fprintf(stderr, "Logger test failed at line %d\n", results[index]);
 			return 1;

@@ -5,6 +5,5 @@ idf_component_register(
         "../../include"
     REQUIRES
         logger
-        log_sender_rtos
         log
 )

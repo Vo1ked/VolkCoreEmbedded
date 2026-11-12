@@ -3,4 +3,5 @@ idf_component_register(
         "logger.c"
     INCLUDE_DIRS
         "../../include"
+    REQUIRES freertos
 )
